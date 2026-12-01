@@ -223,42 +223,32 @@ export const CareerChatProvider = ({ children }) => {
   }, [persistSessionToDb]);
 
   // Delete a session with useCallback
-  const deleteSession = useCallback((sessionId) => {
-    // Delete from MongoDB
+  const deleteSession = useCallback(async (sessionId) => {
     try {
-      axiosPrivate.delete(`/chat/session/${sessionId}`);
+      await axiosPrivate.delete(`/chat/session/${sessionId}`);
     } catch (err) {
       console.warn('Could not delete chat session from database:', err);
     }
 
-    if (sessions.length <= 1) {
-      // Reset the single session instead of deleting
-      setSessions((prev) =>
-        prev.map((s) => {
-          if (s.id === activeSessionId) {
-            const reset = {
-              ...s,
-              messages: [INITIAL_WELCOME_MESSAGE],
-            };
-            persistSessionToDb(reset);
-            return reset;
-          }
-          return s;
-        })
-      );
-      toast.success('Conversation reset.');
-      return;
-    }
-
     setSessions((prev) => {
       const remaining = prev.filter((s) => s.id !== sessionId);
+      if (remaining.length === 0) {
+        const freshSession = {
+          id: `session-${Date.now()}`,
+          title: 'New Advisory Chat',
+          createdAt: new Date().toISOString(),
+          messages: [INITIAL_WELCOME_MESSAGE],
+        };
+        setActiveSessionId(freshSession.id);
+        return [freshSession];
+      }
       if (activeSessionId === sessionId) {
-        setActiveSessionId(remaining[0]?.id || DEFAULT_SESSION.id);
+        setActiveSessionId(remaining[0].id);
       }
       return remaining;
     });
-    toast.success('Chat history thread removed.');
-  }, [sessions.length, activeSessionId, persistSessionToDb]);
+    toast.success('Chat history thread deleted.');
+  }, [activeSessionId]);
 
   // Clear current active chat messages with useCallback
   const clearCurrentChat = useCallback(() => {

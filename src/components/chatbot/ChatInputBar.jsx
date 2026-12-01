@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Mic, MicOff, Trash2, Sparkles, CornerDownLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCareerChat } from '../../context/CareerChatContext';
-import { ChatSuggestionChips } from './ChatSuggestionChips';
 
 export const ChatInputBar = () => {
   const { sendMessage, isThinking, clearCurrentChat } = useCareerChat();
@@ -114,9 +113,6 @@ export const ChatInputBar = () => {
 
   return (
     <div className="bg-white border-t border-slate-200/90 p-3 sm:p-4 rounded-b-2xl shadow-2xs space-y-2.5">
-      {/* Quick Prompts Carousel */}
-      <ChatSuggestionChips onSelectPrompt={handleSelectPrompt} disabled={isThinking} />
-
       {/* Input Form Box */}
       <div className="relative flex items-end gap-2 bg-slate-50 border border-slate-200/90 rounded-2xl p-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 focus-within:bg-white transition-all">
         {/* Reset Chat Button */}
@@ -166,8 +162,7 @@ export const ChatInputBar = () => {
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-        <span className="hidden sm:inline">Press <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Enter</kbd> to send, <kbd className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200">Shift+Enter</kbd> for newline</span>
+      <div className="flex items-center justify-end text-[11px] text-slate-400 px-1">
         <span className="flex items-center gap-1 font-semibold text-slate-500">
           <Sparkles className="w-3 h-3 text-blue-500" />
           Smart Career AI Engine

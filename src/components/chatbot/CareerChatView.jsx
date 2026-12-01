@@ -98,10 +98,6 @@ export const CareerChatView = () => {
                   <h2 className="text-xs sm:text-sm md:text-base 2xl:text-lg font-black text-slate-900 tracking-tight truncate">
                     Smart Career AI Advisor
                   </h2>
-                  <span className="text-[10px] 2xl:text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Active
-                  </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] 2xl:text-xs text-slate-500 font-medium truncate">
                   Personalized Career Counselor • Tailored to your profile skills

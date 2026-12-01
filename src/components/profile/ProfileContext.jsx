@@ -43,6 +43,13 @@ export const ProfileProvider = ({
   const [linkedin, setLinkedin] = useState(profile.links?.linkedin || '');
   const [portfolio, setPortfolio] = useState(profile.links?.portfolio || '');
   const [uploadedResume, setUploadedResume] = useState(profile.resumeFileName || '');
+  const [localAtsAnalysis, setLocalAtsAnalysis] = useState(serverAtsAnalysis || null);
+
+  useEffect(() => {
+    if (serverAtsAnalysis) {
+      setLocalAtsAnalysis(serverAtsAnalysis);
+    }
+  }, [serverAtsAnalysis]);
   const [resumeSize, setResumeSize] = useState(profile.resumeFileSize || '');
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'education' | 'skills' | 'experience' | 'resume'
@@ -180,7 +187,18 @@ export const ProfileProvider = ({
       const fileSize = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
       setUploadedResume(fileName);
       setResumeSize(fileSize);
-      toast.success(`Resume "${fileName}" uploaded and parsed by ATS engine in database! 📄`);
+      if (data?.atsAnalysis) {
+        setLocalAtsAnalysis(data.atsAnalysis);
+      }
+      if (Array.isArray(data?.extractedSkills) && data.extractedSkills.length > 0 && handleAddSkill) {
+        data.extractedSkills.forEach((sk) => {
+          if (sk && !candidateSkills.some((cs) => (typeof cs === 'string' ? cs : cs?.name || '').toLowerCase() === sk.toLowerCase())) {
+            handleAddSkill(sk);
+          }
+        });
+      }
+      const skillsMsg = data?.extractedSkills?.length ? ` (${data.extractedSkills.length} skills detected)` : '';
+      toast.success(`Resume "${fileName}" scanned by NLP ATS engine!${skillsMsg} 📄`);
     } catch (err) {
       console.warn('Backend resume upload fallback, saving metadata to profile:', err.message);
       const fileName = file.name;
@@ -302,7 +320,7 @@ export const ProfileProvider = ({
     handlePhotoUpload,
     handleResumeUpload,
     handleSave,
-    serverAtsAnalysis,
+    serverAtsAnalysis: localAtsAnalysis || serverAtsAnalysis,
   };
 
   return (

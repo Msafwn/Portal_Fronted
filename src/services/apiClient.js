@@ -211,6 +211,7 @@ axiosPublic.interceptors.response.use(
 export const axiosPrivate = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
+  withXSRFToken: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

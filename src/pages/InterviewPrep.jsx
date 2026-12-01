@@ -74,7 +74,7 @@ const InterviewPrep = () => {
 
       toast.success(`🚀 Mock Interview started for ${role.title}! 10 Questions loaded.`);
     } catch (err) {
-      toast.error('Failed to load interview questions. Please try again.');
+      toast.error(err?.message || 'Groq AI is currently busy or offline. Please check your internet connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -120,7 +120,7 @@ const InterviewPrep = () => {
 
       toast.success(`AI Graded: ${evaluation.score}/10 points (${evaluation.verdict})`);
     } catch (err) {
-      toast.error('Evaluation encountered an error. Applied standard evaluation.');
+      toast.error(err?.message || 'Groq AI is currently busy or offline. Please check your internet connection and try again.');
     } finally {
       setIsEvaluating(false);
     }

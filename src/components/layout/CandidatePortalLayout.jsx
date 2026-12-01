@@ -547,80 +547,15 @@ const CandidatePortalShell = () => {
             </div>
 
             <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-2.5">
-              {/* Multi-Department Target Field Selector Dropdown Pill */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setDeptDropdownOpen(!deptDropdownOpen)}
-                  className="flex items-center gap-1.5 xs:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 border border-slate-200 transition-all cursor-pointer shadow-2xs"
-                  title={`Target Discipline: ${currentPersona.label}`}
-                >
-                  <span className="text-sm leading-none">{currentPersona.icon}</span>
-                  <span className="inline-block font-bold text-slate-800 max-w-[130px] truncate">
-                    {currentPersona.label}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                      deptDropdownOpen ? 'rotate-180 text-blue-600' : ''
-                    }`}
-                  />
-                </button>
-
-                {deptDropdownOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setDeptDropdownOpen(false)}
-                    />
-                    <div className="absolute right-0 mt-2 w-56 sm:w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                      <div className="px-3.5 py-2 border-b border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          Select Target Field
-                        </span>
-                        {profile?.department && (
-                          <div className="text-[11px] text-slate-600 mt-1 flex items-center gap-1.5 truncate">
-                            <span className="text-slate-400 font-medium">Logged in as:</span>
-                            <span className="font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded text-[10px] border border-blue-200/60 truncate">
-                              {profile.department}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                      {personaOptions.map((item) => {
-                        const isUserField = item.key === userPrimaryPersonaKey;
-                        const isSelected = activePersonaKey === item.key;
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={() => {
-                              handleSelectPersona(item.key);
-                              setDeptDropdownOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-blue-50/80 text-blue-700 font-bold'
-                                : 'text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              <span className="text-base">{item.icon}</span>
-                              <span className="truncate">{item.label}</span>
-                              {isUserField && (
-                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                  Your Field
-                                </span>
-                              )}
-                            </span>
-                            {isSelected && (
-                              <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
+              {/* Logged-in User's Department Badge (No Dropdown Popup) */}
+              <div
+                className="flex items-center gap-1.5 xs:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100/90 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs"
+                title={`Your Department: ${profile?.department || currentPersona.label}`}
+              >
+                <span className="text-sm leading-none">{currentPersona.icon}</span>
+                <span className="inline-block font-bold text-slate-800 max-w-[160px] truncate">
+                  {profile?.department || currentPersona.label}
+                </span>
               </div>
 
               {/* Notification Bell with Dynamic Database Unread Badge */}

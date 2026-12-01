@@ -6,9 +6,10 @@ export const CompanyQuotaCard = ({
   filledSeatsCount = 0,
   onChangeQuota,
 }) => {
-  const openSeats = Math.max(0, totalSeatsQuota - filledSeatsCount);
-  const utilizationPct = totalSeatsQuota > 0
-    ? Math.min(100, Math.round((filledSeatsCount / totalSeatsQuota) * 100))
+  const numericQuota = totalSeatsQuota === '' ? 0 : Math.max(0, Number(totalSeatsQuota) || 0);
+  const openSeats = Math.max(0, numericQuota - filledSeatsCount);
+  const utilizationPct = numericQuota > 0
+    ? Math.min(100, Math.round((filledSeatsCount / numericQuota) * 100))
     : 0;
 
   return (
@@ -39,7 +40,7 @@ export const CompanyQuotaCard = ({
             Total Allocated Quota
           </span>
           <div className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl font-black text-slate-900">
-            {totalSeatsQuota} Seats
+            {numericQuota} Seats
           </div>
         </div>
 
@@ -90,9 +91,23 @@ export const CompanyQuotaCard = ({
           <input
             type="number"
             min={filledSeatsCount}
-            max="100"
+            max="1000"
             value={totalSeatsQuota}
-            onChange={(e) => onChangeQuota(Math.max(filledSeatsCount, parseInt(e.target.value, 10) || 1))}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === '') {
+                onChangeQuota('');
+                return;
+              }
+              const parsed = parseInt(raw, 10);
+              if (!isNaN(parsed)) {
+                onChangeQuota(Math.min(1000, Math.max(0, parsed)));
+              }
+            }}
+            onBlur={() => {
+              const clamped = Math.max(filledSeatsCount, Number(totalSeatsQuota) || 0);
+              onChangeQuota(clamped);
+            }}
             className="w-20 2xl:w-24 px-3 py-1.5 2xl:px-4 2xl:py-2 text-center rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>

@@ -1,8 +1,6 @@
-import React, { useState, useEffect, useRef, useActionState, useCallback } from 'react';
+import React, { useState, useEffect, useActionState } from 'react';
 import {
   Send,
-  Mic,
-  MicOff,
   Sparkles,
   BookOpen,
   RotateCcw,
@@ -19,18 +17,12 @@ const InterviewAnswerBox = ({
   feedback = null,
 }) => {
   const [answer, setAnswer] = useState(savedAnswer || '');
-  const [isListening, setIsListening] = useState(false);
   const [showIdealAnswer, setShowIdealAnswer] = useState(false);
-  const recognitionRef = useRef(null);
 
   // React 19: useActionState for interview answer submission action
   const [submissionState, submitAction, isSubmittingAction] = useActionState(
     async (_prevState) => {
       if (!answer.trim()) return { success: false, error: 'Answer is empty' };
-      if (isListening && recognitionRef.current) {
-        recognitionRef.current.stop();
-        setIsListening(false);
-      }
       await onSubmitAnswer(answer);
       return { success: true, error: null };
     },
@@ -42,57 +34,6 @@ const InterviewAnswerBox = ({
     setAnswer(savedAnswer || '');
     setShowIdealAnswer(false);
   }, [question?.id, savedAnswer]);
-
-  // Speech Recognition setup if supported by browser
-  useEffect(() => {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      recognition.onresult = (event) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        if (transcript) {
-          setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript));
-        }
-      };
-
-      recognition.onerror = () => {
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-    }
-  }, []);
-
-  const toggleSpeech = () => {
-    if (!recognitionRef.current) {
-      alert('Speech-to-text is not supported by your current browser. You can type your answer directly in the box.');
-      return;
-    }
-
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      try {
-        recognitionRef.current.start();
-        setIsListening(true);
-      } catch (err) {
-        setIsListening(false);
-      }
-    }
-  };
 
   const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0;
 
@@ -128,29 +69,6 @@ const InterviewAnswerBox = ({
             className="text-[11px] font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/70 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <span>+ Insert {question.type === 'Behavioral' ? 'STAR' : 'Structure'} Outline</span>
-          </button>
-
-          {/* Voice dictation button */}
-          <button
-            type="button"
-            onClick={toggleSpeech}
-            className={`text-xs font-semibold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
-              isListening
-                ? 'bg-rose-50 border-rose-300 text-rose-600 animate-pulse'
-                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            {isListening ? (
-              <>
-                <MicOff className="w-3.5 h-3.5" />
-                <span>Listening...</span>
-              </>
-            ) : (
-              <>
-                <Mic className="w-3.5 h-3.5 text-blue-600" />
-                <span>Voice Answer</span>
-              </>
-            )}
           </button>
         </div>
       </div>

@@ -40,7 +40,7 @@ export const EmployerTopBar = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="md:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+            className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" />
@@ -81,16 +81,6 @@ export const EmployerTopBar = () => {
               Seats: <strong className="text-emerald-700 font-bold">{kpiStats.filledSeats}/{kpiStats.totalSeats} Filled</strong>
             </span>
           </div>
-
-          {/* Switch Portal Shortcut */}
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-1.5 2xl:gap-2 p-1.5 sm:px-3 2xl:px-4 sm:py-1.5 2xl:py-2.5 rounded-xl 2xl:rounded-2xl text-xs 2xl:text-base font-semibold text-slate-700 hover:text-blue-600 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 transition-all shadow-2xs group whitespace-nowrap shrink-0"
-            title="Switch to Candidate Portal"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 2xl:w-4.5 2xl:h-4.5 text-blue-600 group-hover:rotate-180 transition-transform duration-300 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap">Candidate View</span>
-          </Link>
 
           {/* Notification Bell with Badge & Dropdown */}
           <div className="relative shrink-0">

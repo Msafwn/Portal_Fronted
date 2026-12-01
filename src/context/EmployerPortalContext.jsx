@@ -481,55 +481,55 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
       'Experienced': 'bg-amber-50 text-amber-700 border-amber-200',
     };
 
-    let serverJob = null;
-    try {
-      const res = await axiosPrivate.post('/jobs', {
-        title: newJobData.title,
-        company: newJobData.company || company?.name,
-        department: newJobData.department,
-        category: newJobData.category || 'Software Development',
-        jobType: newJobData.jobType || newJobData.roleTarget || 'Full-Time',
-        roleTarget: newJobData.roleTarget || 'Entry-Level',
-        location: newJobData.location,
-        workMode: newJobData.workMode,
-        skillsRequired: newJobData.skillsRequired || [],
-        experienceRequired: newJobData.experienceRequired,
-        qualifications: newJobData.qualifications,
-        salary: newJobData.salary,
-        deadline: newJobData.deadline,
-        totalSeats: Number(newJobData.totalSeats) || 1,
-        overview: newJobData.overview || newJobData.description,
-        description: newJobData.description,
-        requirements: newJobData.requirements || [],
-        perks: newJobData.perks || [],
-      });
-      serverJob = res.data?.data;
-    } catch (err) {
-      console.warn('Backend job persistence note:', err.response?.data?.message || err.message);
+    const res = await axiosPrivate.post('/jobs', {
+      title: newJobData.title,
+      company: newJobData.company || company?.name,
+      department: newJobData.department,
+      category: newJobData.category || 'Software Development',
+      jobType: newJobData.jobType || newJobData.roleTarget || 'Full-Time',
+      roleTarget: newJobData.roleTarget || 'Entry-Level',
+      location: newJobData.location,
+      workMode: newJobData.workMode,
+      skillsRequired: newJobData.skillsRequired || [],
+      experienceRequired: newJobData.experienceRequired,
+      qualifications: newJobData.qualifications,
+      salary: newJobData.salary,
+      deadline: newJobData.deadline,
+      totalSeats: Number(newJobData.totalSeats) || 1,
+      overview: newJobData.overview || newJobData.description,
+      description: newJobData.description,
+      requirements: newJobData.requirements || [],
+      perks: newJobData.perks || [],
+    });
+
+    const serverJob = res.data?.data;
+    if (!serverJob?._id) {
+      throw new Error(res.data?.message || 'Job could not be saved to database');
     }
 
     const createdJob = {
-      id: serverJob?._id || `job-${Date.now()}`,
-      _id: serverJob?._id,
-      title: newJobData.title || 'Untitled Role',
-      department: newJobData.department || 'Engineering',
-      roleTarget: newJobData.roleTarget || 'Entry-Level',
+      id: serverJob._id,
+      _id: serverJob._id,
+      title: serverJob.title || newJobData.title || 'Untitled Role',
+      department: serverJob.department || newJobData.department || 'Engineering',
+      roleTarget: serverJob.jobType || newJobData.roleTarget || 'Entry-Level',
       targetIcon: targetIcons[newJobData.roleTarget] || '🚀',
       roleBadgeColor: targetBadges[newJobData.roleTarget] || 'bg-blue-50 text-blue-700 border-blue-200',
-      totalSeats: Number(newJobData.totalSeats) || 2,
-      filledSeats: 0,
-      applicantsCount: 0,
+      totalSeats: Number(serverJob.totalSeats) || Number(newJobData.totalSeats) || 1,
+      filledSeats: serverJob.filledSeats || 0,
+      applicantsCount: serverJob.applicantsCount || 0,
       highMatchCount: 0,
-      status: 'Active',
+      status: serverJob.status || 'Open',
       postedDate: 'Just now',
-      deadline: newJobData.deadline || '2026-11-15',
-      location: newJobData.location || 'Hybrid • Islamabad HQ',
-      salary: newJobData.salary || 'PKR 80,000 - 120,000 / mo',
+      deadline: serverJob.deadline ? String(serverJob.deadline).split('T')[0] : newJobData.deadline || '',
+      location: serverJob.location || newJobData.location || '',
+      workMode: serverJob.workMode || newJobData.workMode || 'On-site',
+      salary: newJobData.salary || 'Market Competitive',
       skillsRequired: newJobData.skillsRequired || [],
-      description: newJobData.description || '',
-      requirements: newJobData.requirements || [],
-      qualifications: newJobData.qualifications || '',
-      perks: newJobData.perks || [],
+      description: serverJob.description || newJobData.description || '',
+      requirements: serverJob.requirements || newJobData.requirements || [],
+      qualifications: serverJob.qualifications || newJobData.qualifications || '',
+      perks: serverJob.perks || newJobData.perks || [],
     };
 
     setJobs((prev) => [createdJob, ...prev]);
@@ -537,7 +537,7 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
     // Push new live notification
     const jobNotif = {
       id: `notif-${Date.now()}`,
-      title: 'New Vacancy Live 🚀',
+      title: 'New Vacancy Live',
       message: `Role "${createdJob.title}" has been published and is accepting candidate applications.`,
       time: 'Just now',
       unread: true,
@@ -548,10 +548,9 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
     // Update company quota
     setCompany((prev) => ({
       ...prev,
-      totalSeatsQuota: prev.totalSeatsQuota + (Number(newJobData.totalSeats) || 2),
+      totalSeatsQuota: prev.totalSeatsQuota + (Number(createdJob.totalSeats) || 1),
     }));
 
-    toast.success(`🎉 Job "${createdJob.title}" published successfully!`);
     return createdJob;
   };
 

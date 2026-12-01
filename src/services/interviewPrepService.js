@@ -611,10 +611,9 @@ const generateGeneric10Questions = (roleTitle, skills = [], department = 'it') =
 };
 
 /**
- * Fetch or Generate 10 Structured Interview Questions for a Target Role
+ * Fetch or Generate 10 Structured Interview Questions for a Target Role (Live Groq AI Only)
  */
 export async function getInterviewQuestions(roleData) {
-  const roleId = typeof roleData === 'string' ? roleData : roleData?.id;
   const roleTitle = typeof roleData === 'string' ? roleData : roleData?.title || 'Professional Role';
   const skills = roleData?.skills || [];
   const department = roleData?.department || 'it';
@@ -624,46 +623,32 @@ export async function getInterviewQuestions(roleData) {
     const response = await axios.post(
       `${pythonUrl}/api/interview-prep/questions`,
       { role: roleTitle, skills, department },
-      { timeout: 15000 }
+      { timeout: 35000 }
     );
 
-    if (response.data) {
-      const data = response.data;
-      if (Array.isArray(data.questions) && data.questions.length >= 5) {
-        return data.questions;
-      }
+    const data = response.data;
+    if (Array.isArray(data?.questions) && data.questions.length >= 5) {
+      return data.questions;
     }
+
+    throw new Error('Groq AI returned an incomplete set of interview questions. Please try again.');
   } catch (err) {
-    console.info('Using local intelligent interview questions engine:', err.message);
+    const msg =
+      err?.response?.data?.detail ||
+      err?.response?.data?.message ||
+      (err?.code === 'ECONNABORTED'
+        ? 'Groq AI is currently busy (request timed out). Please try again.'
+        : 'Groq AI is currently unavailable or offline. Please check your internet connection and try again.');
+    throw new Error(msg);
   }
-
-  // Fallback to high-quality preset or dynamic 10 questions
-  if (DEFAULT_QUESTIONS_DATABASE[roleId]) {
-    return DEFAULT_QUESTIONS_DATABASE[roleId];
-  }
-
-  return generateGeneric10Questions(roleTitle, skills, department);
 }
 
 /**
- * Real-time AI Answer Evaluation & Scoring Engine (0 to 10 points)
- * Analyzes candidate answers across all 4 departments with field-specific terminology
+ * Real-time AI Answer Evaluation & Scoring Engine (Live Groq AI Only)
  */
 export async function evaluateCandidateAnswer({ role, question, answer, category = 'Technical', department = 'it' }) {
-  if (!answer || answer.trim().length < 15) {
-    return {
-      score: 2,
-      percentage: 20,
-      verdict: 'Needs Expansion',
-      badgeColor: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-      strengths: ['Attempted the question'],
-      improvements: [
-        'Answer is too brief (less than 2-3 sentences).',
-        'Add professional terminology, specific methodology, and concrete real-world context.',
-        'Structure your answer clearly (Core Principle, Action/Workflow, Measurable Outcome).',
-      ],
-      idealTakeaways: question.idealAnswer || 'Provide a structured explanation with field-specific terminology.',
-    };
+  if (!answer || !answer.trim()) {
+    throw new Error('Please write an answer before submitting.');
   }
 
   try {
@@ -678,131 +663,24 @@ export async function evaluateCandidateAnswer({ role, question, answer, category
         answer,
         idealAnswer: question.idealAnswer,
       },
-      { timeout: 20000 }
+      { timeout: 35000 }
     );
 
-    if (res.data) {
-      const data = res.data;
-      if (typeof data.score === 'number') {
-        return data;
-      }
+    const data = res.data;
+    if (typeof data?.score === 'number') {
+      return data;
     }
+
+    throw new Error('Groq AI returned an invalid evaluation response. Please try again.');
   } catch (err) {
-    // Client-side heuristics
+    const msg =
+      err?.response?.data?.detail ||
+      err?.response?.data?.message ||
+      (err?.code === 'ECONNABORTED'
+        ? 'Groq AI is currently busy (request timed out). Please try again.'
+        : 'Groq AI is currently unavailable or offline. Please check your internet connection and try again.');
+    throw new Error(msg);
   }
-
-  const text = answer.toLowerCase();
-  const wordCount = answer.trim().split(/\s+/).length;
-
-  let calculatedScore = 5;
-  const strengths = [];
-  const improvements = [];
-
-  // Depth & length evaluation
-  if (wordCount >= 60) {
-    calculatedScore += 2;
-    strengths.push('Comprehensive depth, technical nuance, and detailed articulation.');
-  } else if (wordCount >= 30) {
-    calculatedScore += 1;
-    strengths.push('Good concise explanation covering the core fundamentals.');
-  } else {
-    improvements.push('Consider elaborating with practical contextual examples.');
-  }
-
-  // Department-specific terminology detection
-  if (category === 'Technical') {
-    let domainKeywords = [];
-    if (department === 'medical') {
-      domainKeywords = [
-        'diagnosis', 'patient', 'vitals', 'clinical', 'protocol', 'dosage',
-        'contraindication', 'triage', 'ecg', 'medication', 'emergency', 'symptoms',
-        'guidelines', 'blood', 'treatment', 'assessment',
-      ];
-    } else if (department === 'engineering') {
-      domainKeywords = [
-        'structural', 'load', 'stress', 'cad', 'concrete', 'safety',
-        'tolerance', 'drawing', 'standards', 'inspection', 'bearing', 'design',
-        'factor', 'analysis', 'foundation', 'code',
-      ];
-    } else if (department === 'business') {
-      domainKeywords = [
-        'valuation', 'dcf', 'ebitda', 'cash flow', 'ratio', 'balance sheet',
-        'income', 'audit', 'financial', 'margin', 'model', 'wacc',
-        'npv', 'irr', 'risk', 'statement',
-      ];
-    } else {
-      // IT
-      domainKeywords = [
-        'dom', 'state', 'render', 'reconciliation', 'component', 'props', 'hook',
-        'async', 'await', 'api', 'database', 'cache', 'query', 'scale', 'architecture',
-        'optimize', 'performance', 'latency', 'memory',
-      ];
-    }
-
-    const matchCount = domainKeywords.filter((kw) => text.includes(kw)).length;
-    if (matchCount >= 4) {
-      calculatedScore += 2;
-      strengths.push(`Demonstrated commanding grasp of ${department ? department.toUpperCase() : 'professional'} terminology.`);
-    } else if (matchCount >= 2) {
-      calculatedScore += 1;
-      strengths.push('Included relevant subject matter vocabulary.');
-    } else {
-      improvements.push('Incorporate specific professional terminology (e.g. standards, analytical drivers, verified protocols).');
-    }
-  } else if (category === 'Behavioral') {
-    const behavioralKeywords = [
-      'team', 'conflict', 'communication', 'deadline', 'priority', 'feedback',
-      'solution', 'star', 'learned', 'outcome', 'result', 'collaborate', 'agreed',
-    ];
-    const matchCount = behavioralKeywords.filter((kw) => text.includes(kw)).length;
-    if (matchCount >= 3) {
-      calculatedScore += 2;
-      strengths.push('Applied STAR framework principles with clear focus on outcome.');
-    } else {
-      improvements.push('Explicitly highlight the Action you took and the measurable Result achieved.');
-    }
-  } else {
-    // Situational
-    const situationalKeywords = [
-      'emergency', 'triage', 'protocol', 'isolate', 'mitigate', 'root cause',
-      'stakeholder', 'procedure', 'safety', 'verify', 'contingency', 'postmortem',
-    ];
-    const matchCount = situationalKeywords.filter((kw) => text.includes(kw)).length;
-    if (matchCount >= 3) {
-      calculatedScore += 2;
-      strengths.push('Structured incident management and root-cause mitigation protocol.');
-    } else {
-      improvements.push('Outline a systematic step-by-step triage protocol (Contain -> Isolate -> Resolve -> Verify).');
-    }
-  }
-
-  // Cap score between 3 and 10
-  calculatedScore = Math.min(Math.max(calculatedScore, 3), 10);
-
-  let verdict = 'Satisfactory';
-  let badgeColor = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-  if (calculatedScore >= 8) {
-    verdict = 'Excellent Answer';
-    badgeColor = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-  } else if (calculatedScore >= 6) {
-    verdict = 'Good Concept';
-    badgeColor = 'bg-blue-500/15 text-blue-300 border-blue-500/30';
-  } else {
-    verdict = 'Needs Refinement';
-    badgeColor = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-  }
-
-  return {
-    score: calculatedScore,
-    percentage: calculatedScore * 10,
-    verdict,
-    badgeColor,
-    strengths: strengths.length ? strengths : ['Understood the fundamental premise of the question.'],
-    improvements: improvements.length
-      ? improvements
-      : ['Add a quantifiable metric or industry reference standard to elevate this to senior level.'],
-    idealTakeaways: question.idealAnswer,
-  };
 }
 
 /**

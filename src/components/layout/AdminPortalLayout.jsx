@@ -3,6 +3,7 @@ import { Outlet, Link } from 'react-router-dom';
 import { AdminPortalProvider, useAdminPortal } from '../../context/AdminPortalContext';
 import { AdminSidebar } from '../admin/common/AdminSidebar';
 import { AdminTopBar } from '../admin/common/AdminTopBar';
+import PageLoader from '../common/PageLoader';
 
 const AdminPortalShell = () => {
   const { sidebarOpen, setSidebarOpen } = useAdminPortal();
@@ -77,12 +78,7 @@ export const AdminPortalLayout = () => {
   const activeUser = reduxUser || meData?.data;
 
   if (isLoading && !activeUser) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-3 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-semibold text-slate-300">Checking Administrator Privileges...</p>
-      </div>
-    );
+    return <PageLoader message="Checking Administrator Privileges..." />;
   }
 
   return (

@@ -59,23 +59,8 @@ export const AdminTopBar = () => {
           </div>
         </div>
 
-        {/* Right: System Health Pill, Notifications, & Profile */}
+        {/* Right: Notifications & Profile */}
         <div className="flex items-center gap-1.5 sm:gap-3 2xl:gap-4 shrink-0">
-          {/* System Health Status (Visible on wide screens) */}
-          <div className="hidden xl:flex items-center gap-2 2xl:gap-2.5 px-3 py-1.5 2xl:px-4 2xl:py-2 rounded-full bg-emerald-50 text-emerald-800 text-xs 2xl:text-sm 3xl:text-base font-semibold border border-emerald-200 shadow-2xs whitespace-nowrap">
-            <span className="w-2 h-2 2xl:w-2.5 2xl:h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span>System Health: <strong className="text-emerald-700 font-bold">{kpis.systemUptime} Uptime</strong></span>
-          </div>
-
-          {/* Candidate View Switcher */}
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-1.5 2xl:gap-2 p-1.5 sm:px-3 sm:py-1.5 2xl:px-4 2xl:py-2 rounded-xl 2xl:rounded-2xl text-xs 2xl:text-sm 3xl:text-base font-semibold text-slate-700 hover:text-blue-600 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 transition-all shadow-2xs whitespace-nowrap shrink-0"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-blue-600" />
-            <span className="hidden sm:inline whitespace-nowrap">Candidate Portal</span>
-          </Link>
-
           {/* Admin Notification Bell */}
           <div className="relative">
             <button
@@ -202,15 +187,6 @@ export const AdminTopBar = () => {
                     >
                       <ArrowRightLeft className="w-4 h-4 text-slate-400" />
                       <span>Inspect Candidate Portal</span>
-                    </Link>
-
-                    <Link
-                      to="/admin/ai-settings"
-                      onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-xs 2xl:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                    >
-                      <Cpu className="w-4 h-4 text-slate-400" />
-                      <span>AI Engine & Weights</span>
                     </Link>
 
                     <Link

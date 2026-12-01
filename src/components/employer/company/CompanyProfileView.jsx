@@ -97,10 +97,13 @@ export const CompanyProfileView = () => {
           industry: companyForm.industry,
           website: companyForm.website,
           description: companyForm.about,
-          companySize: companyForm.tier || `${companyForm.totalSeatsQuota || 12} seats`,
+          companySize: companyForm.tier || `${Number(companyForm.totalSeatsQuota) || 0} seats`,
           tagline: companyForm.tagline,
           logoInitials: companyForm.logoInitials,
-          totalSeatsQuota: Number(companyForm.totalSeatsQuota) || 12,
+          totalSeatsQuota:
+            companyForm.totalSeatsQuota !== '' && !isNaN(Number(companyForm.totalSeatsQuota))
+              ? Math.max(0, Number(companyForm.totalSeatsQuota))
+              : 0,
           filledSeatsCount: Number(companyForm.filledSeatsCount) || 0,
         },
       };
@@ -114,7 +117,7 @@ export const CompanyProfileView = () => {
 
       setCompany(companyForm);
       setRecruiter(recruiterForm);
-      toast.success('🎉 Company profile & HR settings saved to database successfully!');
+      toast.success('Company profile and HR settings updated successfully.');
     } catch (err) {
       const msg =
         err?.data?.message ||

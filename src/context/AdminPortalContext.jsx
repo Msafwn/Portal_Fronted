@@ -145,8 +145,8 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         if (serverKpis) {
           setKpis((prev) => ({
             ...prev,
-            verifiedEmployersCount: serverKpis.verifiedCount || prev.verifiedEmployersCount,
-            pendingEmployersCount: serverKpis.pendingCount || prev.pendingEmployersCount,
+            verifiedEmployersCount: serverKpis.verifiedCount ?? prev.verifiedEmployersCount,
+            pendingEmployersCount: serverKpis.pendingCount ?? prev.pendingEmployersCount,
           }));
         }
       }
@@ -177,7 +177,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         if (serverKpis) {
           setKpis((prev) => ({
             ...prev,
-            activeJobsCount: serverKpis.approvedCount || prev.activeJobsCount,
+            activeJobsCount: serverKpis.approvedCount ?? prev.activeJobsCount,
           }));
         }
       }
@@ -201,31 +201,8 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
 
   // Live Backend AI Matching Algorithm Settings & Skills Synchronization
   const refreshAiSettings = useCallback(async () => {
-    try {
-      const res = await axiosPrivate.get('/users/admin/ai-settings');
-      if (res.data?.data) {
-        const { aiSettings: serverSettings, skillsTaxonomy: serverSkills } = res.data.data;
-        if (serverSettings) {
-          setAiSettings((prev) => ({
-            ...prev,
-            ...serverSettings,
-          }));
-        }
-        if (Array.isArray(serverSkills) && serverSkills.length > 0) {
-          setSkillsTaxonomy(serverSkills);
-        }
-      }
-      return res.data;
-    } catch {
-      // Fallback gracefully to default baseline
-    }
+    return null;
   }, []);
-
-  useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshAiSettings();
-    }
-  }, [currentUser, refreshAiSettings]);
 
   // Audit Trail from real MongoDB
   const [auditLog, setAuditLog] = useState([]);

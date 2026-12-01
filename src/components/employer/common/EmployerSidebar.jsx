@@ -19,10 +19,16 @@ export const EmployerSidebar = ({ isDrawer = false }) => {
   const {
     company,
     recruiter,
+    jobs = [],
+    applicants = [],
     sidebarOpen,
     setSidebarOpen,
     handleLogout,
   } = useEmployerPortal();
+
+  const activeJobsCount = jobs.filter((j) =>
+    ['open', 'active'].includes((j.status || 'Open').toLowerCase())
+  ).length;
 
   const hideTextClass = isDrawer
     ? 'ml-3 opacity-100 max-w-none translate-x-0'
@@ -51,14 +57,14 @@ export const EmployerSidebar = ({ isDrawer = false }) => {
       to: '/employer/jobs',
       label: 'Manage Jobs',
       icon: Briefcase,
-      badge: '4 Active',
+      badge: `${activeJobsCount} Active`,
       badgeColor: 'bg-blue-500/20 text-blue-200 border border-blue-500/30',
     },
     {
       to: '/employer/applicants',
       label: 'Candidate Review',
       icon: Users,
-      badge: 'AI Ranked',
+      badge: applicants.length > 0 ? `${applicants.length} Total` : 'AI Ranked',
       badgeColor: 'bg-amber-500/20 text-amber-200 border border-amber-500/30',
     },
     {
@@ -70,8 +76,8 @@ export const EmployerSidebar = ({ isDrawer = false }) => {
   ];
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto no-scrollbar justify-between">
-      <div>
+    <div className="flex flex-col h-full overflow-hidden justify-between">
+      <div className="flex-1 overflow-y-auto no-scrollbar">
         {/* Brand Header */}
         <div className={`h-16 2xl:h-20 3xl:h-24 shrink-0 border-b border-[#1e3a7a]/60 flex items-center overflow-hidden ${
           isDrawer ? 'px-4 justify-between' : 'px-1.5 lg:px-3.5 2xl:px-5 justify-center lg:justify-between'

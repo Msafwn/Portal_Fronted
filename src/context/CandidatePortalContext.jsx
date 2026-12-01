@@ -95,6 +95,29 @@ export const CandidatePortalProvider = ({ children, initialUser, initialStats, o
   );
   const [roleFilterTab, setRoleFilterTab] = useState('all');
 
+  useEffect(() => {
+    if (initialUser?.role) {
+      setCandidateRole(normalizeCandidateRole(initialUser.role));
+    }
+  }, [initialUser?.role]);
+
+  const getRoleCategoryFromJob = (jobType, experienceRequired = 0) => {
+    const t = (jobType || '').toLowerCase().trim();
+    if (t.includes('intern') || t.includes('part') || t.includes('scholar')) {
+      return 'student';
+    }
+    if (
+      t.includes('exp') ||
+      t.includes('senior') ||
+      t.includes('mid') ||
+      t.includes('contract') ||
+      (Number(experienceRequired) >= 2 && !t.includes('entry') && !t.includes('trainee'))
+    ) {
+      return 'experienced';
+    }
+    return 'fresh_graduate';
+  };
+
   const [candidateSkills, setCandidateSkills] = useState(() => {
     if (initialUser?.skills && initialUser.skills.length > 0) {
       return initialUser.skills.map((s) => (typeof s === 'string' ? s : s.name));
@@ -329,11 +352,7 @@ export const CandidatePortalProvider = ({ children, initialUser, initialStats, o
                   ? Math.round((matched.length / reqSkills.length) * 100)
                   : null;
 
-              const roleCat = (j.jobType || '').toLowerCase().includes('intern')
-                ? 'student'
-                : (j.jobType || '').toLowerCase().includes('exp') || (j.jobType || '').toLowerCase().includes('senior')
-                ? 'experienced'
-                : 'fresh_graduate';
+              const roleCat = getRoleCategoryFromJob(j.jobType, j.experienceRequired);
 
               return {
                 id: j._id || j.id,
@@ -503,21 +522,35 @@ export const CandidatePortalProvider = ({ children, initialUser, initialStats, o
     experience: experienceList,
   };
 
-  // 1. Role-Filtered Jobs strictly from live MongoDB Server Jobs
-  const roleFilteredJobs = (serverJobs || []).filter((job) => {
+  // 1. Role-Filtered Jobs strictly from live MongoDB Server Jobs (merged with serverRoleMatches)
+  const sourcePool =
+    Array.isArray(serverRoleMatches) && serverRoleMatches.length > 0
+      ? serverRoleMatches
+      : serverJobs || [];
+
+  const roleFilteredJobs = sourcePool.filter((job) => {
+    const typeLower = (job.jobType || '').toLowerCase().trim();
+    const roleCat = job.roleCategory || getRoleCategoryFromJob(job.jobType, job.experienceRequired);
     let matchesRole = false;
     if (candidateRole === 'student') {
       matchesRole =
-        job.roleCategory === 'student' ||
-        ['Internship', 'Scholarship', 'Part-time', 'internship', 'scholarship', 'part_time'].includes(job.jobType);
+        roleCat === 'student' ||
+        typeLower.includes('intern') ||
+        typeLower.includes('part') ||
+        typeLower.includes('scholar');
     } else if (candidateRole === 'fresh_graduate') {
       matchesRole =
-        job.roleCategory === 'fresh_graduate' ||
-        ['Entry-Level', 'Trainee', 'entry_level', 'trainee', 'Full-Time', 'full_time'].includes(job.jobType);
+        roleCat === 'fresh_graduate' ||
+        typeLower.includes('entry') ||
+        typeLower.includes('train') ||
+        typeLower.includes('full');
     } else if (candidateRole === 'experienced') {
       matchesRole =
-        job.roleCategory === 'experienced' ||
-        ['Mid-Level', 'Senior Level', 'experienced', 'senior_level', 'mid_level'].includes(job.jobType);
+        roleCat === 'experienced' ||
+        typeLower.includes('mid') ||
+        typeLower.includes('senior') ||
+        typeLower.includes('exp') ||
+        typeLower.includes('contract');
     } else {
       matchesRole = true;
     }
@@ -662,8 +695,8 @@ export const CandidatePortalProvider = ({ children, initialUser, initialStats, o
         experienceList,
         handleAddExperience,
         handleDeleteExperience,
-        jobs: serverRoleMatches || finalDashboardJobs,
-        allJobs: serverRoleMatches || roleFilteredJobs,
+        jobs: finalDashboardJobs,
+        allJobs: serverJobs || sourcePool,
         skillGaps: serverSkillGaps || [],
         nextInterview,
         serverDashboardStats,

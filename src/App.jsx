@@ -51,7 +51,6 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
 const AdminEmployers = lazy(() => import('./pages/AdminEmployers'));
 const AdminJobs = lazy(() => import('./pages/AdminJobs'));
-const AdminAiSettings = lazy(() => import('./pages/AdminAiSettings'));
 const AdminLogs = lazy(() => import('./pages/AdminLogs'));
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -181,7 +180,6 @@ function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/employers" element={<AdminEmployers />} />
             <Route path="/admin/jobs" element={<AdminJobs />} />
-            <Route path="/admin/ai-settings" element={<AdminAiSettings />} />
             <Route path="/admin/logs" element={<AdminLogs />} />
           </Route>
 

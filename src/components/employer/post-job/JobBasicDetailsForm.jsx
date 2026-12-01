@@ -65,7 +65,7 @@ export const JobBasicDetailsForm = ({ formData, onChangeField }) => {
   };
 
   const workModes = [
-    { id: 'Onsite', label: 'Onsite', desc: 'At Office HQ' },
+    { id: 'On-site', label: 'On-site', desc: 'At Office HQ' },
     { id: 'Hybrid', label: 'Hybrid', desc: 'Remote + Office' },
     { id: 'Remote', label: 'Remote', desc: '100% Work from Anywhere' },
   ];

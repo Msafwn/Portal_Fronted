@@ -264,7 +264,7 @@ export const EmployerPostJobView = () => {
         return { success: true, error: null };
       } catch (err) {
         console.error('Error publishing job:', err);
-        toast.error('Failed to publish job. Please check all fields.');
+        toast.error(err?.message || 'Failed to publish job. Please check all fields.');
         return { success: false, error: err.message };
       }
     },

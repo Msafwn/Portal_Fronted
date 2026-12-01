@@ -31,6 +31,11 @@ export const AdminUsersView = () => {
   const filteredCandidates = useMemo(() => {
     return candidates
       .filter((c) => {
+        const roleLower = (c.role || '').toLowerCase();
+        if (roleLower === 'admin' || roleLower === 'super_admin') {
+          return false;
+        }
+
         // Text Search (Name, Email, Institution, Target Role, Skills)
         if (search.trim()) {
           const q = search.toLowerCase();

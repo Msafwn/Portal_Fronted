@@ -30,12 +30,11 @@ export const DashboardProvider = ({
       student: {
         badge: '🎓 Student Portal',
         welcomeSub:
-          '🎓 Curated internships, research scholarships, and part-time opportunities tailored for your growth.',
-        statLabel: 'Available Internships & Grants',
+          '🎓 Curated internships and part-time opportunities tailored for your growth.',
+        statLabel: 'Available Internships & Part-Time',
         tabs: [
           { label: '📚 All Opportunities', value: 'all' },
           { label: '🎓 Internships', value: 'internship' },
-          { label: '🏆 Scholarships', value: 'scholarship' },
           { label: '⏰ Part-Time', value: 'part_time' },
         ],
       },

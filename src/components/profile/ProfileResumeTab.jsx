@@ -47,18 +47,17 @@ export const ProfileResumeTab = ({ className = '' }) => {
 
   const handleOpenBenchmark = async () => {
     setIsBenchmarkOpen(true);
-    if (!benchmarkData) {
-      setLoadingBenchmark(true);
-      try {
-        const res = await axiosPrivate.get('/candidate/benchmark-departments');
-        if (res.data?.data) {
-          setBenchmarkData(res.data.data);
-        }
-      } catch (err) {
-        console.warn('Benchmark fetch error:', err.message);
-      } finally {
-        setLoadingBenchmark(false);
+    setLoadingBenchmark(true);
+    try {
+      const res = await axiosPrivate.get('/candidate/benchmark-departments');
+      if (res.data?.data) {
+        setBenchmarkData(res.data.data);
       }
+    } catch (err) {
+      console.warn('Benchmark fetch error:', err.message);
+      setBenchmarkData({ results: [] });
+    } finally {
+      setLoadingBenchmark(false);
     }
   };
 
@@ -96,9 +95,8 @@ export const ProfileResumeTab = ({ className = '' }) => {
         toast.success('Live AI ATS Diagnostic re-evaluated from database! 🤖');
       }
     } catch (err) {
-      console.warn('ATS re-analyze fallback note:', err.message);
-      setAtsScore(88);
-      toast.success('ATS Diagnostic refreshed!');
+      console.warn('ATS re-analyze error:', err.message);
+      toast.error('Could not re-analyze resume right now. Please ensure the AI service is running.');
     } finally {
       setIsReAnalyzing(false);
     }
@@ -570,61 +568,50 @@ export const ProfileResumeTab = ({ className = '' }) => {
             {loadingBenchmark ? (
               <div className="py-12 text-center text-slate-500 text-xs">
                 <RefreshCw className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-                <span>Running live multi-department evaluation benchmark...</span>
+                <span>Evaluating your profile against live jobs across departments...</span>
+              </div>
+            ) : !benchmarkData?.results || benchmarkData.results.length === 0 ? (
+              <div className="py-10 text-center text-slate-500 text-xs">
+                No open jobs found in the database to run department benchmark.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(benchmarkData?.results || [
-                  {
-                    department: 'Computer Science & IT',
-                    candidate: 'Muhammad Safwan',
-                    overall_ats_score: 81,
-                    extracted_skills: ['React', 'Node.js', 'Express', 'MongoDB', 'PostgreSQL', 'Docker', 'Git'],
-                  },
-                  {
-                    department: 'Civil & Mechanical Engineering',
-                    candidate: 'Ahmed Ali',
-                    overall_ats_score: 80,
-                    extracted_skills: ['AutoCAD', 'SolidWorks', 'MATLAB', 'Finite Element Analysis (FEA)', 'Six Sigma'],
-                  },
-                  {
-                    department: 'Business & Finance',
-                    candidate: 'Sara Khan',
-                    overall_ats_score: 80,
-                    extracted_skills: ['Financial Modeling', 'Advanced Excel', 'Power BI', 'QuickBooks', 'SQL', 'Auditing'],
-                  },
-                  {
-                    department: 'Healthcare & Medical',
-                    candidate: 'Dr. Ayesha Malik',
-                    overall_ats_score: 81,
-                    extracted_skills: ['Patient Care', 'Diagnostics', 'Pharmacology', 'CPR', 'Infection Control', 'EMR'],
-                  },
-                ]).map((bench, idx) => (
+                {benchmarkData.results.map((bench, idx) => (
                   <div
                     key={idx}
                     className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-blue-300 transition-all space-y-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 truncate">
                         {bench.department}
                       </span>
-                      <span className="text-sm font-extrabold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200">
+                      <span className="text-sm font-extrabold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
                         {bench.overall_ats_score}% Fit
                       </span>
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">{bench.candidate}</h4>
-                      <p className="text-[10px] text-slate-500">Verified by Custom NER Pipeline</p>
+                      <h4 className="text-xs font-bold text-slate-900">
+                        {bench.jobTitle || bench.candidate}
+                      </h4>
+                      <p className="text-[10px] text-slate-500">
+                        {bench.company ? `${bench.company} • Evaluated for ${bench.candidate}` : `Evaluated for ${bench.candidate}`}
+                      </p>
                     </div>
                     <div className="flex flex-wrap gap-1 pt-1">
-                      {bench.extracted_skills?.slice(0, 5).map((sk, sIdx) => (
-                        <span
-                          key={sIdx}
-                          className="text-[10px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-medium"
-                        >
-                          {sk}
+                      {bench.extracted_skills?.length > 0 ? (
+                        bench.extracted_skills.slice(0, 5).map((sk, sIdx) => (
+                          <span
+                            key={sIdx}
+                            className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium"
+                          >
+                            ✓ {sk}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] text-slate-400 italic">
+                          No matching skills for this department
                         </span>
-                      ))}
+                      )}
                     </div>
                   </div>
                 ))}
@@ -632,7 +619,7 @@ export const ProfileResumeTab = ({ className = '' }) => {
             )}
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>Single source of truth: <code>custom_nlp.gazetteer</code> (113 skills)</span>
+              <span>Live 50/30/20 evaluation against active MongoDB jobs</span>
               <button
                 type="button"
                 onClick={() => setIsBenchmarkOpen(false)}
