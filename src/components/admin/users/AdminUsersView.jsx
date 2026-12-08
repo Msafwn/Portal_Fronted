@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 import { AdminUsersHeader } from './AdminUsersHeader';
-import { AdminUsersKpiCards } from './AdminUsersKpiCards';
 import { AdminUsersFilters } from './AdminUsersFilters';
 import { AdminUsersTable } from './AdminUsersTable';
 import { AdminCandidateDossierModal } from './AdminCandidateDossierModal';
@@ -22,7 +21,7 @@ export const AdminUsersView = () => {
   const [selectedRole, setSelectedRole] = useState('ALL');
   const [selectedFaculty, setSelectedFaculty] = useState('ALL');
   const [selectedStatus, setSelectedStatus] = useState('ALL');
-  const [sortBy, setSortBy] = useState('AI_MATCH');
+  const [sortBy, setSortBy] = useState('MATCH_SCORE');
 
   // Dossier Modal State
   const [dossierCandidate, setDossierCandidate] = useState(null);
@@ -31,11 +30,6 @@ export const AdminUsersView = () => {
   const filteredCandidates = useMemo(() => {
     return candidates
       .filter((c) => {
-        const roleLower = (c.role || '').toLowerCase();
-        if (roleLower === 'admin' || roleLower === 'super_admin') {
-          return false;
-        }
-
         // Text Search (Name, Email, Institution, Target Role, Skills)
         if (search.trim()) {
           const q = search.toLowerCase();
@@ -67,8 +61,10 @@ export const AdminUsersView = () => {
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === 'AI_MATCH') {
-          return (b.matchScore || 0) - (a.matchScore || 0);
+        if (sortBy === 'MATCH_SCORE') {
+          const scoreA = typeof a.matchScore === 'number' ? a.matchScore : -1;
+          const scoreB = typeof b.matchScore === 'number' ? b.matchScore : -1;
+          return scoreB - scoreA;
         }
         if (sortBy === 'APPLICATIONS') {
           return (b.applicationsCount || 0) - (a.applicationsCount || 0);
@@ -86,16 +82,14 @@ export const AdminUsersView = () => {
     setSelectedRole('ALL');
     setSelectedFaculty('ALL');
     setSelectedStatus('ALL');
-    setSortBy('AI_MATCH');
+    setSortBy('MATCH_SCORE');
     toast.success('All candidate filters reset! 🔄');
   };
 
   const handleRefresh = async () => {
     try {
-      if (refreshCandidates) {
-        await refreshCandidates();
-      }
-      toast.success('Candidate roster and live statuses re-synced! 🔄');
+      if (!refreshCandidates || !(await refreshCandidates())) return;
+      toast.success('Candidate roster refreshed.');
     } catch {
       toast.error('Could not refresh candidate roster');
     }
@@ -109,10 +103,7 @@ export const AdminUsersView = () => {
         onRefresh={handleRefresh}
       />
 
-      {/* 2. Candidate KPIs Breakdown */}
-      <AdminUsersKpiCards candidates={candidates} />
-
-      {/* 3. Filter & Sort Bar */}
+      {/* 2. Filter & Sort Bar */}
       <AdminUsersFilters
         search={search}
         setSearch={setSearch}
@@ -127,7 +118,7 @@ export const AdminUsersView = () => {
         onReset={handleResetFilters}
       />
 
-      {/* 4. Interactive Candidate Table */}
+      {/* 3. Interactive Candidate Table */}
       <AdminUsersTable
         candidates={filteredCandidates}
         onViewDossier={(cand) => setDossierCandidate(cand)}
@@ -137,7 +128,7 @@ export const AdminUsersView = () => {
         onResetFilters={handleResetFilters}
       />
 
-      {/* 5. Detailed Candidate Dossier Modal */}
+      {/* 4. Detailed Candidate Dossier Modal */}
       <AdminCandidateDossierModal
         candidate={dossierCandidate}
         isOpen={Boolean(dossierCandidate)}

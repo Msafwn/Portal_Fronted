@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, Mic, MicOff, Trash2, Sparkles, CornerDownLeft } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Send, Mic, MicOff, Trash2, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCareerChat } from '../../context/CareerChatContext';
 
@@ -24,7 +24,7 @@ export const ChatInputBar = () => {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -47,20 +47,13 @@ export const ChatInputBar = () => {
     }
   };
 
-  const handleSelectPrompt = (prompt) => {
-    setInputText(prompt);
-    if (textareaRef.current) {
-      textareaRef.current.focus();
-    }
-  };
-
   // Voice Dictation with useRef management
   const handleToggleVoice = () => {
     if (isListening) {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -101,14 +94,12 @@ export const ChatInputBar = () => {
 
         recognition.start();
         return;
-      } catch (e) {
+      } catch {
         // Fallback
       }
     }
 
-    // Friendly fallback
-    toast('Voice input simulation: "Recommend top software engineer vacancies for me"', { icon: '🎙️' });
-    setInputText('Recommend top software engineer vacancies for me');
+    toast.error('Voice input is not supported in this browser. Please type your message.');
   };
 
   return (
@@ -162,7 +153,7 @@ export const ChatInputBar = () => {
         </button>
       </div>
 
-      <div className="flex items-center justify-end text-[11px] text-slate-400 px-1">
+      <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
         <span className="flex items-center gap-1 font-semibold text-slate-500">
           <Sparkles className="w-3 h-3 text-blue-500" />
           Smart Career AI Engine

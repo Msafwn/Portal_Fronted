@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { departmentsMatch } from '../../utils/jobMatching';
 
 const JobFeedContext = createContext(null);
 
@@ -16,7 +17,7 @@ export const JobFeedProvider = ({
   appliedJobIds = [],
   handleApply,
   profile = {},
-  candidateRole = 'fresh_graduate',
+  candidateRole = '',
   handleSelectRole,
   children,
 }) => {
@@ -42,7 +43,8 @@ export const JobFeedProvider = ({
     const q = searchQuery.trim().toLowerCase();
     return sourceJobs.filter((job) => {
       const matchesDept =
-        selectedDept === 'All Fields' || job.department === selectedDept;
+        selectedDept === 'All Fields' ||
+        departmentsMatch(selectedDept, job.department);
       const matchesMode =
         selectedMode === 'All' || job.workMode === selectedMode;
       const matchesSearch =

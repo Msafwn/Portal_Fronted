@@ -1,24 +1,42 @@
-import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { selectCurrentUser, logOut } from '../store/slices/authSlice';
 import { useLogoutUserMutation } from '../store/api/authApiSlice';
 import toast from 'react-hot-toast';
-import {
-  INITIAL_ADMIN_PROFILE,
-  INITIAL_ADMIN_KPIS,
-  INITIAL_ADMIN_CHARTS,
-  INITIAL_AI_ALGORITHM_SETTINGS,
-  ALGORITHM_PRESETS,
-  INITIAL_SKILLS_TAXONOMY,
-  INITIAL_ADMIN_NOTIFICATIONS,
-} from '../constants/adminConstants';
 import { exportFypAuditAndSecurityPdf } from '../utils/pdfExport';
 import { exportAuditLogsToCsv, exportLoginHistoryToCsv } from '../utils/excelExport';
-import { axiosPrivate } from '../services/apiClient';
-import { connectSocket } from '../services/socketService';
+import { axiosPrivate, isRequestCancelled } from '../services/apiClient';
 
 const AdminPortalContext = createContext(null);
+const reportLoadError = (error, fallback) => {
+  if (!isRequestCancelled(error)) {
+    toast.error(error.response?.data?.message || error.message || fallback);
+  }
+};
+
+const EMPTY_KPIS = {
+  totalCandidates: 0,
+  studentsCount: 0,
+  graduatesCount: 0,
+  professionalsCount: 0,
+  totalEmployers: 0,
+  verifiedEmployersCount: 0,
+  pendingEmployersCount: 0,
+  totalJobs: 0,
+  activeJobsCount: 0,
+  flaggedJobsCount: 0,
+  closedJobsCount: 0,
+  totalScoredApplications: 0,
+  avgMatchScore: 0,
+  systemUptime: '—',
+  apiLatencyMs: 0,
+};
+const EMPTY_CHARTS = {
+  registrationTrends: { categories: [], candidates: [], employers: [] },
+  disciplineBreakdown: { labels: [], series: [] },
+};
+const ALGORITHM_PRESETS = [];
 
 export const AdminPortalProvider = ({ children, initialUser }) => {
   const reduxUser = useSelector(selectCurrentUser);
@@ -31,22 +49,26 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const getAdminProfileFromUser = (u) => {
-    const name = u?.name || 'Administrator';
+    const name = u?.name || '';
     const words = name.trim().split(/\s+/);
     const initials = words.length > 1
-      ? (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase()
+      ? (words[0][0] + words[1][0]).toUpperCase()
       : name.slice(0, 2).toUpperCase();
 
     return {
-      ...INITIAL_ADMIN_PROFILE,
       name,
       email: u?.email || '',
-      role: u?.role === 'super_admin' ? 'Super Administrator & Lead Auditor' : 'Platform Administrator',
-      roleLabel: u?.role === 'super_admin' ? 'Super Admin' : 'Admin',
+      role: u?.role === 'super_admin' || u?.role === 'admin'
+        ? 'Super Administrator & Lead Auditor'
+        : 'Sub-administrator',
+      roleKey: u?.role,
+      roleLabel: u?.role === 'super_admin' || u?.role === 'admin' ? 'Super Admin' : 'Sub-admin',
       avatar: u?.avatar || '',
       initials,
-      accessLevel: u?.role === 'super_admin' ? 'Tier-1 Root Access' : 'Administrative Access',
-      department: u?.department || 'Administration',
+      accessLevel: u?.role === 'super_admin' || u?.role === 'admin'
+        ? 'Tier-1 Root Access'
+        : 'Administrative Access',
+      department: u?.department || '',
     };
   };
 
@@ -61,193 +83,172 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
   }, [currentUser]);
 
   // Master KPIs
-  const [kpis, setKpis] = useState(INITIAL_ADMIN_KPIS);
+  const [kpis, setKpis] = useState(EMPTY_KPIS);
 
   // Charts
-  const [chartsData, setChartsData] = useState(INITIAL_ADMIN_CHARTS);
+  const [chartsData, setChartsData] = useState(EMPTY_CHARTS);
+  const [candidates, setCandidates] = useState([]);
+  const [employers, setEmployers] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [aiSettings, setAiSettings] = useState({});
+  const [skillsTaxonomy, setSkillsTaxonomy] = useState([]);
+  const [auditLog, setAuditLog] = useState([]);
+  const [loginHistory, setLoginHistory] = useState([]);
+  const [securityAlerts, setSecurityAlerts] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
-  // Live Backend Executive Dashboard Telemetry Synchronization
   const refreshDashboard = useCallback(async () => {
     try {
-      const res = await axiosPrivate.get('/users/admin/dashboard');
-      if (res.data?.data) {
-        const { kpis: serverKpis, chartsData: serverCharts } = res.data.data;
-        if (serverKpis) {
-          setKpis((prev) => ({
-            ...prev,
-            ...serverKpis,
-          }));
-        }
-        if (serverCharts) {
-          setChartsData((prev) => ({
-            ...prev,
-            ...serverCharts,
-          }));
-        }
+      const response = await axiosPrivate.get('/users/admin/dashboard');
+      const data = response.data?.data;
+      if (!data?.kpis || !data?.chartsData) {
+        throw new Error('Admin dashboard response is incomplete.');
       }
-      return res.data;
-    } catch (err) {
-      // Fallback gracefully
+      setKpis({ ...EMPTY_KPIS, ...data.kpis });
+      setChartsData({ ...EMPTY_CHARTS, ...data.chartsData });
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load admin dashboard.');
+      return false;
     }
   }, []);
 
-  useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshDashboard();
-    }
-  }, [currentUser, refreshDashboard]);
-
-  // Candidates Roster from real MongoDB
-  const [candidates, setCandidates] = useState([]);
-
-  // Live Backend Candidates & Admin Telemetry Synchronization
   const refreshCandidates = useCallback(async () => {
     try {
-      const res = await axiosPrivate.get('/users/admin/all');
-      if (res.data?.data) {
-        const { candidates: serverCandidates, kpis: serverKpis } = res.data.data;
-        if (Array.isArray(serverCandidates)) {
-          setCandidates(serverCandidates);
-        }
-        if (serverKpis) {
-          setKpis((prev) => ({
-            ...prev,
-            totalCandidatesCount: serverKpis.totalCandidates || prev.totalCandidatesCount,
-            activeCandidatesCount: serverKpis.activeCount || prev.activeCandidatesCount,
-            bannedCandidatesCount: serverKpis.bannedCount || prev.bannedCandidatesCount,
-          }));
-        }
+      const response = await axiosPrivate.get('/users/admin/all');
+      const data = response.data?.data;
+      if (!Array.isArray(data?.candidates)) {
+        throw new Error('Admin candidate response is invalid.');
       }
-      return res.data;
-    } catch (err) {
-      console.warn('Backend candidates sync note:', err.message);
+      setCandidates(data.candidates);
+      if (data.kpis) setKpis((previous) => ({ ...previous, ...data.kpis }));
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load candidate records.');
+      return false;
     }
   }, []);
 
-  useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshCandidates();
-    }
-  }, [currentUser, refreshCandidates]);
-
-  // Employers & Corporate Verification Roster from real MongoDB
-  const [employers, setEmployers] = useState([]);
-
-  // Live Backend Employers & Corporate Verification Telemetry Synchronization
   const refreshEmployers = useCallback(async () => {
     try {
-      const res = await axiosPrivate.get('/users/admin/employers');
-      if (res.data?.data) {
-        const { employers: serverEmployers, kpis: serverKpis } = res.data.data;
-        if (Array.isArray(serverEmployers)) {
-          setEmployers(serverEmployers);
-        }
-        if (serverKpis) {
-          setKpis((prev) => ({
-            ...prev,
-            verifiedEmployersCount: serverKpis.verifiedCount ?? prev.verifiedEmployersCount,
-            pendingEmployersCount: serverKpis.pendingCount ?? prev.pendingEmployersCount,
-          }));
-        }
+      const response = await axiosPrivate.get('/users/admin/employers');
+      const data = response.data?.data;
+      if (!Array.isArray(data?.employers)) {
+        throw new Error('Admin employer response is invalid.');
       }
-      return res.data;
-    } catch (err) {
-      console.warn('Backend employers sync note:', err.message);
+      setEmployers(data.employers);
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load employer records.');
+      return false;
     }
   }, []);
 
-  useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshEmployers();
-    }
-  }, [currentUser, refreshEmployers]);
-
-  // Jobs & Moderation Roster from real MongoDB
-  const [jobs, setJobs] = useState([]);
-
-  // Live Backend Jobs & Moderation Telemetry Synchronization
   const refreshJobs = useCallback(async () => {
     try {
-      const res = await axiosPrivate.get('/jobs/admin/all');
-      if (res.data?.data) {
-        const { jobs: serverJobs, kpis: serverKpis } = res.data.data;
-        if (Array.isArray(serverJobs)) {
-          setJobs(serverJobs);
-        }
-        if (serverKpis) {
-          setKpis((prev) => ({
-            ...prev,
-            activeJobsCount: serverKpis.approvedCount ?? prev.activeJobsCount,
-          }));
-        }
+      const response = await axiosPrivate.get('/jobs/admin/all');
+      const data = response.data?.data;
+      if (!Array.isArray(data?.jobs)) {
+        throw new Error('Admin job response is invalid.');
       }
-      return res.data;
-    } catch (err) {
-      console.warn('Backend jobs sync note:', err.message);
+      setJobs(data.jobs);
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load job records.');
+      return false;
     }
   }, []);
 
-  useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshJobs();
-    }
-  }, [currentUser, refreshJobs]);
-
-  // AI Matching Algorithm Settings & Weights (50-30-20 Standard)
-  const [aiSettings, setAiSettings] = useState(INITIAL_AI_ALGORITHM_SETTINGS);
-
-  // Skills Taxonomy Database
-  const [skillsTaxonomy, setSkillsTaxonomy] = useState(INITIAL_SKILLS_TAXONOMY);
-
-  // Live Backend AI Matching Algorithm Settings & Skills Synchronization
   const refreshAiSettings = useCallback(async () => {
-    return null;
+    toast.error('AI settings are not available from the current backend.');
+    return false;
   }, []);
 
-  // Audit Trail from real MongoDB
-  const [auditLog, setAuditLog] = useState([]);
-
-  // Login Sessions Telemetry from real MongoDB
-  const [loginHistory, setLoginHistory] = useState([]);
-
-  // Security Sentinel & Suspicious Activity Alerts from real MongoDB
-  const [securityAlerts, setSecurityAlerts] = useState([]);
-
-  // Live Backend Forensic Audit Logs, Authentication Sessions, and Security Alerts
   const refreshLogs = useCallback(async () => {
     try {
-      const res = await axiosPrivate.get('/users/admin/logs');
-      if (res.data?.data) {
-        const { auditLog: serverAudit, loginHistory: serverLogins, securityAlerts: serverAlerts } = res.data.data;
-        if (Array.isArray(serverAudit)) {
-          setAuditLog(serverAudit);
-        }
-        if (Array.isArray(serverLogins)) {
-          setLoginHistory(serverLogins);
-        }
-        if (Array.isArray(serverAlerts)) {
-          setSecurityAlerts(serverAlerts);
-        }
+      const response = await axiosPrivate.get('/users/admin/logs');
+      const data = response.data?.data;
+      if (
+        !Array.isArray(data?.auditLog) ||
+        !Array.isArray(data?.loginHistory) ||
+        !Array.isArray(data?.securityAlerts)
+      ) {
+        throw new Error('Admin security log response is invalid.');
       }
-      return res.data;
-    } catch (err) {
-      console.warn('Backend logs sync note:', err.message);
+      setAuditLog(data.auditLog);
+      setLoginHistory(data.loginHistory);
+      setSecurityAlerts(data.securityAlerts);
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load security logs.');
+      return false;
+    }
+  }, []);
+
+  const refreshSkills = useCallback(async () => {
+    try {
+      const response = await axiosPrivate.get('/users/admin/skills');
+      if (!Array.isArray(response.data?.data)) {
+        throw new Error('Admin skills response is invalid.');
+      }
+      setSkillsTaxonomy(response.data.data);
+      return true;
+    } catch (error) {
+      reportLoadError(error, 'Could not load skills taxonomy.');
+      return false;
     }
   }, []);
 
   useEffect(() => {
-    if (currentUser?.role === 'admin' || currentUser?.role === 'super_admin') {
-      refreshLogs();
+    if (
+      !currentUser?._id ||
+      !['admin', 'super_admin'].includes(currentUser.role)
+    ) {
+      return;
     }
-  }, [currentUser, refreshLogs]);
+
+    refreshDashboard();
+    refreshCandidates();
+    refreshEmployers();
+    refreshJobs();
+    refreshLogs();
+    refreshSkills();
+    axiosPrivate.get('/notifications')
+      .then((response) => {
+        const records = response.data?.data?.notifications;
+        setNotifications(Array.isArray(records) ? records.map((notification) => ({
+          ...notification,
+          id: notification._id,
+          unread: !notification.read,
+          time: notification.createdAt
+            ? new Date(notification.createdAt).toLocaleString()
+            : '',
+        })) : []);
+      })
+      .catch((error) => {
+        reportLoadError(error, 'Could not load admin notifications.');
+      });
+  }, [
+    currentUser?._id,
+    currentUser?.role,
+    refreshDashboard,
+    refreshCandidates,
+    refreshEmployers,
+    refreshJobs,
+    refreshLogs,
+    refreshSkills,
+  ]);
 
   // Action: Resolve / Mitigate Security Alert
   const resolveSecurityAlert = async (alertId, resolutionNote = 'Mitigation applied by Super Admin') => {
-    let resolvedTitle = '';
+    const target = securityAlerts.find(
+      (alert) => alert.id === alertId || alert._id === alertId
+    );
+    if (!target) return;
+
     setSecurityAlerts((prev) =>
       prev.map((alert) => {
         if (alert.id === alertId || alert._id === alertId) {
-          resolvedTitle = alert.title;
           return {
             ...alert,
             status: 'Mitigated / Resolved',
@@ -262,14 +263,20 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     try {
       await axiosPrivate.put(`/users/admin/security-alerts/${alertId}/resolve`, { resolutionNote });
       refreshLogs();
-      toast.success(`Security threat "${resolvedTitle || 'Alert'}" marked as mitigated! ✓`);
-    } catch {
-      toast.success(`Security threat marked as mitigated! ✓`);
+      toast.success(`Security threat "${target.title}" marked as mitigated! ✓`);
+    } catch (error) {
+      setSecurityAlerts((prev) =>
+        prev.map((alert) =>
+          alert.id === alertId || alert._id === alertId ? target : alert
+        )
+      );
+      toast.error(error.response?.data?.message || 'Could not resolve security alert.');
     }
   };
 
   // Action: Block Malicious IP Address
   const blockIpAddress = async (ipAddress) => {
+    const previousAlerts = securityAlerts;
     setSecurityAlerts((prev) =>
       prev.map((alert) => (alert.ipAddress === ipAddress ? { ...alert, status: 'Blocked' } : alert))
     );
@@ -277,9 +284,10 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     try {
       await axiosPrivate.post('/users/admin/security/block-ip', { ipAddress });
       refreshLogs();
-      toast.error(`IP ${ipAddress} successfully blocked at edge firewall! 🛡️`);
-    } catch {
-      toast.error(`IP ${ipAddress} blocked! 🛡️`);
+      toast.success(`IP ${ipAddress} blocked successfully.`);
+    } catch (error) {
+      setSecurityAlerts(previousAlerts);
+      toast.error(error.response?.data?.message || `Could not block IP ${ipAddress}.`);
     }
   };
 
@@ -316,72 +324,6 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     }
   };
 
-  // Notifications
-  const [notifications, setNotifications] = useState(INITIAL_ADMIN_NOTIFICATIONS);
-
-  // Live WebSocket Real-time Notifications for Admin
-  useEffect(() => {
-    if (!currentUser?._id && !currentUser?.id) return;
-
-    const socketInstance = connectSocket({ ...currentUser, role: 'admin' });
-
-    const handleLiveAdminNotification = (newNotif) => {
-      const formatted = {
-        id: newNotif._id || `notif-${Date.now()}`,
-        _id: newNotif._id,
-        title: newNotif.title,
-        message: newNotif.message,
-        time: 'Just now',
-        unread: true,
-        type: newNotif.type === 'error' ? 'alert' : 'info',
-        source: 'Real-time System Audit',
-      };
-
-      setNotifications((prev) => [formatted, ...prev]);
-
-      toast(
-        (t) => (
-          <div
-            onClick={() => {
-              if (newNotif.link) {
-                navigate(newNotif.link);
-              }
-              toast.dismiss(t.id);
-            }}
-            className="cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base">🚨</span>
-              <p className="font-bold text-sm text-slate-900">{newNotif.title || 'Security / System Alert'}</p>
-            </div>
-            <p className="text-xs text-slate-600 mt-1 pl-6">{newNotif.message}</p>
-          </div>
-        ),
-        {
-          duration: 6000,
-          position: 'top-right',
-          style: {
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-            borderRadius: '16px',
-            padding: '12px 16px',
-          },
-        }
-      );
-    };
-
-    if (socketInstance) {
-      socketInstance.on('notification:new', handleLiveAdminNotification);
-    }
-
-    return () => {
-      if (socketInstance) {
-        socketInstance.off('notification:new', handleLiveAdminNotification);
-      }
-    };
-  }, [currentUser?._id, currentUser?.id, navigate]);
-
   // Action: Toggle Candidate Status (Active <-> Banned)
   const toggleCandidateStatus = async (id) => {
     const target = candidates.find((c) => c.id === id);
@@ -401,16 +343,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         banReason,
       });
 
-      // Record in Audit Trail
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: newStatus === 'active' ? 'Candidate Activation' : 'Candidate Suspension',
-        detail: `${newStatus === 'active' ? 'Re-activated profile access for' : 'Imposed security suspension on'} candidate ${target.name}`,
-        timestamp: 'Just now',
-        type: newStatus === 'active' ? 'success' : 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
 
       if (newStatus === 'active') {
         toast.success(`Candidate ${target.name} has been activated! ✓`);
@@ -443,15 +376,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         banReason,
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Candidate Suspension',
-        detail: `Suspended candidate ${target.name}. Reason: ${banReason}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.error(`Candidate ${target.name} suspended: ${banReason}`);
     } catch (err) {
       setCandidates((prev) =>
@@ -476,15 +401,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         banReason: '',
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Candidate Activation',
-        detail: `Verified and approved candidate profile for ${target.name}`,
-        timestamp: 'Just now',
-        type: 'success',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Candidate ${target.name} activated and approved! ✓`);
     } catch (err) {
       setCandidates((prev) =>
@@ -504,15 +421,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     try {
       await axiosPrivate.delete(`/users/admin/${id}`);
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Candidate Record Purged',
-        detail: `Permanently removed candidate account record for ${targetName}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Candidate ${targetName} deleted from platform roster.`);
     } catch (err) {
       if (target) {
@@ -570,14 +479,22 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
   const evaluateCandidateAi = async (id) => {
     try {
       const res = await axiosPrivate.post(`/users/admin/${id}/ai-evaluate`);
-      if (res.data?.data) {
-        const { updatedUser } = res.data.data;
+      const data = res.data?.data;
+      const matchScore = data?.aiData?.atsAnalysis?.overallScore;
+      if (typeof matchScore === 'number') {
         setCandidates((prev) =>
-          prev.map((c) => (c.id === id ? { ...c, matchScore: updatedUser.matchScore } : c))
+          prev.map((candidate) =>
+            candidate.id === id ? { ...candidate, matchScore } : candidate
+          )
         );
-        toast.success(`AI Evaluation finished for ${updatedUser.name}! Score: ${updatedUser.matchScore}% 🤖`);
-        return res.data.data;
+        toast.success('Job-specific candidate evaluation completed.');
+      } else {
+        toast.error(
+          res.data?.message ||
+            'No job-specific ATS score is available without a target job.'
+        );
       }
+      return data;
     } catch (err) {
       toast.error(err.response?.data?.message || 'AI evaluation failed');
       throw err;
@@ -614,16 +531,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         verificationStatus: 'verified',
       });
 
-      // Record in Audit Trail
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Employer Verification',
-        detail: `Approved SECP & NTN corporate verification credentials for ${target.name}`,
-        timestamp: 'Just now',
-        type: 'success',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Employer ${target.name} verified and approved to post jobs! ✓`);
     } catch (err) {
       setEmployers((prev) =>
@@ -658,15 +566,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         rejectionReason,
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Employer Suspended',
-        detail: `Suspended corporate account for ${target.name}. Reason: ${rejectionReason}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.error(`Employer ${target.name} has been suspended / rejected! ⛔`);
     } catch (err) {
       setEmployers((prev) =>
@@ -686,15 +586,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     try {
       await axiosPrivate.delete(`/users/admin/employers/${id}`);
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Employer Record Purged',
-        detail: `Permanently removed company record for ${deletedName}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Employer record for ${deletedName} deleted from platform.`);
     } catch (err) {
       if (target) {
@@ -771,15 +663,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         moderationStatus: 'approved',
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Job Post Approved',
-        detail: `Approved and published vacancy "${target.title}" posted by ${target.company}`,
-        timestamp: 'Just now',
-        type: 'success',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Job "${target.title}" approved and published to candidate feed! ✓`);
     } catch (err) {
       setJobs((prev) => prev.map((j) => (j.id === id ? target : j)));
@@ -812,15 +696,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         flagReason,
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Job Post Flagged (Scam Alert)',
-        detail: `Flagged vacancy "${target.title}" by ${target.company}. Alert: ${flagReason}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.error(`Job "${target.title}" flagged as suspicious/scam! ⚠️`);
     } catch (err) {
       setJobs((prev) => prev.map((j) => (j.id === id ? target : j)));
@@ -853,15 +729,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
         flagReason,
       });
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Job Post Blocked',
-        detail: `Blocked listing "${target.title}" by ${target.company}. Violation: ${flagReason}`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.error(`Job "${target.title}" blocked and hidden from candidate feed! ⛔`);
     } catch (err) {
       setJobs((prev) => prev.map((j) => (j.id === id ? target : j)));
@@ -879,15 +747,7 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
     try {
       await axiosPrivate.delete(`/jobs/admin/${id}`);
 
-      const newAuditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Job Post Purged',
-        detail: `Permanently removed vacancy "${jobTitle}" from platform database`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [newAuditEntry, ...prev]);
+      refreshLogs();
       toast.success(`Job "${jobTitle}" permanently removed.`);
     } catch (err) {
       if (target) {
@@ -963,123 +823,42 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
   };
 
   // Action: Mark single notification read
-  const markNotificationRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    );
+  const markNotificationRead = async (id) => {
+    try {
+      await axiosPrivate.put(`/notifications/${id}/read`);
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === id ? { ...n, read: true, unread: false } : n))
+      );
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update notification.');
+    }
   };
 
-  // Action: Mark all notifications read
-  const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-    toast.success('All administrator alerts marked as read! ✓');
+  const markAllNotificationsRead = async () => {
+    try {
+      await axiosPrivate.put('/notifications/mark-all-read');
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true, unread: false })));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update notifications.');
+    }
   };
 
   // Action: Update AI Algorithm Weights (Live Calibration)
-  const updateAiWeights = async (newWeights) => {
-    const previousSettings = { ...aiSettings };
-    setAiSettings((prev) => ({
-      ...prev,
-      ...newWeights,
-      lastCalibrated: 'Just now (Admin Live Session)',
-    }));
-
-    try {
-      const res = await axiosPrivate.put('/users/admin/ai-settings', newWeights);
-      if (res.data?.data) {
-        setAiSettings((prev) => ({
-          ...prev,
-          ...res.data.data,
-        }));
-      }
-
-      const auditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Algorithm Weights Calibrated',
-        detail: `Re-balanced weights: Skill (${newWeights.skillWeight}%), Experience (${newWeights.experienceWeight}%), Education (${newWeights.educationWeight}%)`,
-        timestamp: 'Just now',
-        type: 'info',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [auditEntry, ...prev]);
-      toast.success('AI Matching weights updated and persisted to MongoDB! ⚡');
-    } catch (err) {
-      setAiSettings(previousSettings);
-      toast.error(err.response?.data?.message || 'Failed to update algorithm weights');
-    }
+  const updateAiWeights = async () => {
+    toast.error('AI settings cannot be changed because the backend does not provide this feature.');
   };
 
   // Action: Apply Algorithm Preset
   const applyAlgorithmPreset = async (presetId) => {
     const preset = ALGORITHM_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    const previousSettings = { ...aiSettings };
-    const payload = {
-      skillWeight: preset.skillWeight,
-      experienceWeight: preset.experienceWeight,
-      educationWeight: preset.educationWeight,
-      activePresetName: preset.name,
-    };
-
-    setAiSettings((prev) => ({
-      ...prev,
-      ...payload,
-      lastCalibrated: 'Just now (Preset Switch)',
-    }));
-
-    try {
-      const res = await axiosPrivate.put('/users/admin/ai-settings', payload);
-      if (res.data?.data) {
-        setAiSettings((prev) => ({
-          ...prev,
-          ...res.data.data,
-        }));
-      }
-
-      const auditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Algorithm Preset Activated',
-        detail: `Switched scoring profile to "${preset.name}" (${preset.skillWeight}/${preset.experienceWeight}/${preset.educationWeight})`,
-        timestamp: 'Just now',
-        type: 'success',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [auditEntry, ...prev]);
-      toast.success(`Activated preset: ${preset.name} ✓`);
-    } catch (err) {
-      setAiSettings(previousSettings);
-      toast.error(err.response?.data?.message || 'Failed to activate preset');
-    }
+    toast.error(preset
+      ? 'AI settings cannot be changed because the backend does not provide this feature.'
+      : 'No AI settings presets are available.');
   };
 
   // Action: Reset Algorithm to Official FYP Baseline
   const resetAlgorithmDefaults = async () => {
-    const previousSettings = { ...aiSettings };
-    setAiSettings(INITIAL_AI_ALGORITHM_SETTINGS);
-
-    try {
-      const res = await axiosPrivate.post('/users/admin/ai-settings/reset');
-      if (res.data?.data) {
-        setAiSettings((prev) => ({
-          ...prev,
-          ...res.data.data,
-        }));
-      }
-
-      const auditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Algorithm Baseline Restored',
-        detail: 'Restored official FYP proposal 50-30-20 standard baseline ratio',
-        timestamp: 'Just now',
-        type: 'info',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [auditEntry, ...prev]);
-      toast.success('Restored algorithm to FYP Proposal Standard (50 / 30 / 20) 🔄');
-    } catch (err) {
-      setAiSettings(previousSettings);
-      toast.error(err.response?.data?.message || 'Failed to reset algorithm baseline');
-    }
+    toast.error('AI settings cannot be reset because the backend does not provide this feature.');
   };
 
   // Action: Add New Taxonomy Skill
@@ -1088,91 +867,57 @@ export const AdminPortalProvider = ({ children, initialUser }) => {
       ? (typeof skill.aliases === 'string' ? skill.aliases.split(',').map((s) => s.trim()) : skill.aliases)
       : [skill.name.toLowerCase()];
 
-    const optimisticId = `sk-${Date.now()}`;
-    const optimisticSkill = {
-      id: optimisticId,
-      name: skill.name.trim(),
-      category: skill.category || 'Computer Science & IT',
-      aliases: parsedAliases,
-      popularity: 85,
-      weightMultiplier: parseFloat(skill.weightMultiplier) || 1.0,
-      demandLevel: skill.demandLevel || 'High',
-    };
-
-    setSkillsTaxonomy((prev) => [optimisticSkill, ...prev]);
-
     try {
-      const res = await axiosPrivate.post('/users/admin/skills', {
+      await axiosPrivate.post('/users/admin/skills', {
         name: skill.name.trim(),
         category: skill.category || 'Computer Science & IT',
         aliases: parsedAliases,
         weightMultiplier: parseFloat(skill.weightMultiplier) || 1.0,
         demandLevel: skill.demandLevel || 'High',
-        popularity: 85,
       });
-
-      if (res.data?.data) {
-        setSkillsTaxonomy((prev) =>
-          prev.map((s) => (s.id === optimisticId ? { ...s, id: res.data.data.id, _id: res.data.data._id } : s))
-        );
-      }
-
-      const auditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Skill Taxonomy Expanded',
-        detail: `Indexed new skill "${optimisticSkill.name}" under ${optimisticSkill.category} (Multiplier: ${optimisticSkill.weightMultiplier}x)`,
-        timestamp: 'Just now',
-        type: 'success',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [auditEntry, ...prev]);
-      toast.success(`Skill "${optimisticSkill.name}" registered into AI vectorizer! 🎯`);
+      await refreshSkills();
+      refreshLogs();
+      toast.success(`Skill "${skill.name.trim()}" added.`);
     } catch (err) {
-      setSkillsTaxonomy((prev) => prev.filter((s) => s.id !== optimisticId));
       toast.error(err.response?.data?.message || 'Failed to add skill to taxonomy');
     }
   };
 
   // Action: Remove Taxonomy Skill
   const removeTaxonomySkill = async (skillId) => {
-    let skillName = '';
     const target = skillsTaxonomy.find((s) => s.id === skillId || s._id === skillId);
-    skillName = target ? target.name : 'Skill';
-
-    const previousTaxonomy = [...skillsTaxonomy];
-    setSkillsTaxonomy((prev) => prev.filter((s) => s.id !== skillId && s._id !== skillId));
+    const skillName = target ? target.name : 'Skill';
 
     try {
       const targetDbId = target?._id || target?.id || skillId;
       await axiosPrivate.delete(`/users/admin/skills/${targetDbId}`);
-
-      const auditEntry = {
-        id: `audit-${Date.now()}`,
-        action: 'Skill Deprecated',
-        detail: `Removed skill "${skillName}" from active matching taxonomy`,
-        timestamp: 'Just now',
-        type: 'warning',
-        actor: `${adminProfile.name} (Super Admin)`,
-      };
-      setAuditLog((prev) => [auditEntry, ...prev]);
+      await refreshSkills();
+      refreshLogs();
       toast.success(`Skill "${skillName}" removed from taxonomy.`);
     } catch (err) {
-      setSkillsTaxonomy(previousTaxonomy);
       toast.error(err.response?.data?.message || 'Failed to remove skill from database');
     }
   };
 
   // Action: Admin Logout
   const handleLogout = async () => {
+    let logoutError;
     try {
       await logoutUser().unwrap();
-    } catch {
-      // ignore
-    } finally {
-      dispatch(logOut());
-      toast.success('Successfully logged out of Admin Portal');
-      navigate('/login');
+    } catch (error) {
+      logoutError = error;
     }
+
+    dispatch(logOut());
+    if (logoutError) {
+      toast.error(
+        logoutError?.data?.message ||
+          'Could not confirm server logout. Please check your connection.'
+      );
+    } else {
+      toast.success('Successfully logged out of Admin Portal');
+    }
+    navigate('/login');
   };
 
   const contextValue = useMemo(

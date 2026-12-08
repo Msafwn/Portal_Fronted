@@ -1,4 +1,3 @@
-import React from 'react';
 import { Users, Building2, Briefcase, Sparkles } from 'lucide-react';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 
@@ -11,7 +10,7 @@ export const AdminKpiMetrics = () => {
       value: kpis.totalCandidates.toLocaleString(),
       suffix: null,
       subLabel: `${kpis.studentsCount} Students, ${kpis.graduatesCount} Grads, ${kpis.professionalsCount} Pros`,
-      tag: kpis.totalCandidates > 0 ? `${kpis.totalCandidates} Total` : 'Live Roster',
+      tag: 'Current total',
       icon: Users,
       bgColor: 'bg-blue-50',
       textColor: 'text-blue-600',
@@ -40,11 +39,13 @@ export const AdminKpiMetrics = () => {
       borderColor: 'border-indigo-100',
     },
     {
-      title: 'AI Matches Generated',
-      value: kpis.totalAiMatches.toLocaleString(),
+      title: 'Scored Applications',
+      value: kpis.totalScoredApplications.toLocaleString(),
       suffix: null,
-      subLabel: `${kpis.avgMatchScore}% average weighted score`,
-      tag: 'Semantic Engine',
+      subLabel: kpis.totalScoredApplications
+        ? `${kpis.avgMatchScore}% average weighted score`
+        : 'No scored applications yet',
+      tag: 'Weighted score',
       icon: Sparkles,
       bgColor: 'bg-amber-50',
       textColor: 'text-amber-600',
@@ -97,7 +98,7 @@ export const AdminKpiMetrics = () => {
                 {card.tag}
               </span>
               <span className="text-slate-400 font-medium whitespace-nowrap shrink-0 text-[10.5px] 2xl:text-xs">
-                Real-time
+                Current records
               </span>
             </div>
           </div>

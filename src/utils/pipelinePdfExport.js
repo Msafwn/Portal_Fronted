@@ -5,7 +5,7 @@
 
 export const exportPipelineToPdf = ({
   applicants = [],
-  company = { name: 'Employer Talent Portal', industry: 'Recruitment' },
+  company = {},
   activeJobTitle = null,
 }) => {
   if (!applicants || applicants.length === 0) {
@@ -24,17 +24,20 @@ export const exportPipelineToPdf = ({
     hour: '2-digit',
     minute: '2-digit',
   });
+  const companyInfo = company || {};
 
   const total = applicants.length;
-  const highMatch = applicants.filter((a) => (a.matchScore || 0) >= 80).length;
+  const highMatch = applicants.filter((a) => (a.atsMatchScore ?? 0) >= 80).length;
   const shortlisted = applicants.filter((a) => a.status === 'Shortlisted').length;
   const interviewScheduled = applicants.filter((a) => a.status === 'Interview Scheduled').length;
 
   const rowsHtml = applicants
     .map((app, index) => {
-      const score = app.matchScore || 0;
+      const score = app.atsMatchScore;
       const scoreBadgeColor =
-        score >= 90
+        score == null
+          ? 'background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;'
+          : score >= 90
           ? 'background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;'
           : score >= 80
           ? 'background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;'
@@ -49,7 +52,7 @@ export const exportPipelineToPdf = ({
           ? 'background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;'
           : 'background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;';
 
-      const matchedSkills = (app.matchedSkills || [])
+      const matchedSkills = (app.atsMatchedSkills || [])
         .slice(0, 4)
         .map(
           (s) =>
@@ -65,18 +68,18 @@ export const exportPipelineToPdf = ({
           <td style="padding: 10px 8px;">
             <div style="font-weight: bold; color: #0f172a; font-size: 13px;">${app.name}</div>
             <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${app.education || 'N/A'}</div>
-            <div style="font-size: 10px; color: #94a3b8;">${app.email} • ${app.phone}</div>
+            <div style="font-size: 10px; color: #94a3b8;">${app.email || 'Email not provided'} • ${app.phone || 'Phone not provided'}</div>
           </td>
           <td style="padding: 10px 8px;">
-            <div style="font-weight: 600; color: #1e293b; font-size: 12px;">${app.appliedJobTitle}</div>
-            <div style="font-size: 11px; color: #475569; margin-top: 2px;">${app.roleTarget || 'Entry-Level'} • ${app.experienceYears || '0 yrs'}</div>
+            <div style="font-weight: 600; color: #1e293b; font-size: 12px;">${app.appliedJobTitle || 'Position not specified'}</div>
+            <div style="font-size: 11px; color: #475569; margin-top: 2px;">${app.roleTarget || 'Role target not specified'} • ${app.experienceYears || 'Experience not provided'}</div>
           </td>
           <td style="padding: 10px 8px; text-align: center;">
             <span style="display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: 800; font-size: 12px; ${scoreBadgeColor}">
-              ⭐ ${score}% Match
+              ${score == null ? 'N/A' : `${score}% Skill Match`}
             </span>
             <div style="font-size: 9px; color: #64748b; margin-top: 3px;">
-              Tech: ${app.scoreBreakdown?.technical || 45}/50 • Exp: ${app.scoreBreakdown?.experience || 25}/30
+              ${(app.atsMatchedSkills || []).length} required skills matched
             </div>
           </td>
           <td style="padding: 10px 8px;">
@@ -227,18 +230,18 @@ export const exportPipelineToPdf = ({
 
       <div class="header">
         <div>
-          <div class="company-title">${company.name}</div>
-          <div class="company-sub">${company.industry} • Smart Career AI Recruiter Desk</div>
+          <div class="company-title">${companyInfo.name || 'Employer account'}</div>
+          <div class="company-sub">${companyInfo.industry || 'Industry not specified'} • Smart Career AI Recruiter Desk</div>
           ${
             activeJobTitle
               ? `<div style="font-size:11px; color:#2563eb; font-weight:bold; margin-top:4px;">Filter Scope: ${activeJobTitle}</div>`
-              : `<div style="font-size:11px; color:#64748b; margin-top:4px;">Scope: All Active Job Openings</div>`
+              : `<div style="font-size:11px; color:#64748b; margin-top:4px;">Scope: All applications</div>`
           }
         </div>
         <div class="report-badge">
           <div class="report-title">Candidate Pipeline Dossier</div>
           <div class="report-date">Generated: ${currentDate} (${currentTime})</div>
-          <div style="font-size: 10px; color: #059669; font-weight: 600; margin-top: 2px;">✓ Verified by AI Semantic Engine</div>
+          <div style="font-size: 10px; color: #059669; font-weight: 600; margin-top: 2px;">Generated from current application data</div>
         </div>
       </div>
 
@@ -249,9 +252,9 @@ export const exportPipelineToPdf = ({
           <div class="kpi-sub">Evaluated in pipeline</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">High AI Match (≥ 80%)</div>
+          <div class="kpi-label">High Skill Match (≥ 80%)</div>
           <div class="kpi-value" style="color: #d97706;">${highMatch}</div>
-          <div class="kpi-sub">Top tier candidate fit</div>
+          <div class="kpi-sub">Based on listed profile skills</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Shortlisted</div>
@@ -271,8 +274,8 @@ export const exportPipelineToPdf = ({
             <th style="width: 5%; text-align: center;">Rank</th>
             <th style="width: 28%;">Candidate & Credentials</th>
             <th style="width: 22%;">Target Role & Level</th>
-            <th style="width: 17%; text-align: center;">AI Match Score</th>
-            <th style="width: 16%;">Verified Skills</th>
+            <th style="width: 17%; text-align: center;">Profile Skill Match</th>
+            <th style="width: 16%;">Matched Skills</th>
             <th style="width: 12%; text-align: center;">Status</th>
           </tr>
         </thead>

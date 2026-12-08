@@ -6,6 +6,7 @@ import { EmployerJobsStats } from './EmployerJobsStats';
 import { EmployerJobsFilterBar } from './EmployerJobsFilterBar';
 import { EmployerJobsCardList } from './EmployerJobsCardList';
 import { EmployerJobEditModal } from './EmployerJobEditModal';
+import toast from 'react-hot-toast';
 
 export const EmployerJobsView = () => {
   const {
@@ -72,26 +73,32 @@ export const EmployerJobsView = () => {
   const activeJobsCount = jobs.filter((j) => j.status === 'Active').length;
 
   const handleSaveJobEdit = async (jobId, updatedData) => {
-    setJobs((prev) =>
-      prev.map((job) => {
-        if (job.id === jobId || job._id === jobId) {
-          return {
-            ...job,
-            ...updatedData,
-          };
-        }
-        return job;
-      })
-    );
-
     const target = jobs.find((j) => j.id === jobId || j._id === jobId);
     const realId = target?._id || jobId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.put(`/jobs/${realId}`, updatedData);
-      } catch (e) {
-        console.warn('Backend job edit sync note:', e.message);
-      }
+    if (!realId || String(realId).length !== 24) {
+      const error = new Error('Cannot update a job without a valid server ID.');
+      toast.error(error.message);
+      throw error;
+    }
+
+    try {
+      await axiosPrivate.put(`/jobs/${realId}`, {
+        ...updatedData,
+        status: updatedData.status === 'Active' ? 'Open' : updatedData.status,
+      });
+      setJobs((prev) =>
+        prev.map((job) =>
+          job._id === realId
+            ? {
+                ...job,
+                ...updatedData,
+              }
+            : job
+        )
+      );
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not save job changes.');
+      throw error;
     }
   };
 

@@ -121,10 +121,12 @@ export const ProfileEducationModal = () => {
                 Enrollment Status
               </label>
               <select
+                required
                 value={eduStatus}
                 onChange={(e) => setEduStatus(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white font-medium"
               >
+                <option value="">Select enrollment status</option>
                 <option value="Completed">Completed / Graduated</option>
                 <option value="Currently Enrolled">Currently Enrolled</option>
                 <option value="In Progress">In Progress</option>

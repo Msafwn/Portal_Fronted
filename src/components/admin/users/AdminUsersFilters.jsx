@@ -1,5 +1,4 @@
-import React from 'react';
-import { Search, Filter, X, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Search, X, ArrowUpDown, ChevronDown } from 'lucide-react';
 
 export const AdminUsersFilters = ({
   search,
@@ -99,7 +98,7 @@ export const AdminUsersFilters = ({
               onChange={(e) => setSortBy(e.target.value)}
               className="appearance-none bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-xl 2xl:rounded-2xl text-xs 2xl:text-sm 3xl:text-base font-semibold text-slate-700 pl-3 2xl:pl-4 pr-8 2xl:pr-10 py-2.5 2xl:py-3.5 3xl:py-4 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 transition-all cursor-pointer shadow-2xs"
             >
-              <option value="AI_MATCH">Sort: AI Match (Highest)</option>
+              <option value="MATCH_SCORE">Sort: Application Match (Highest)</option>
               <option value="NEWEST">Sort: Newest Registration</option>
               <option value="APPLICATIONS">Sort: Most Applications</option>
               <option value="NAME">Sort: Candidate Name (A-Z)</option>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -9,7 +8,6 @@ import {
 import { AdminDashboardHeader } from './AdminDashboardHeader';
 import { AdminKpiMetrics } from './AdminKpiMetrics';
 import { AdminActivityCharts } from './AdminActivityCharts';
-import { AdminSystemHealthCard } from './AdminSystemHealthCard';
 import { AdminRecentAuditLog } from './AdminRecentAuditLog';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 
@@ -32,18 +30,22 @@ export const AdminDashboardView = () => {
       title: 'Employer Verification Desk',
       description: 'Authenticate corporate credentials, NTN, and recruiter identities to eliminate fraudulent entities before they post vacancies.',
       stat: `${kpis.pendingEmployersCount} Pending Reviews`,
-      badge: 'Attention Needed',
-      badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
+      badge: kpis.pendingEmployersCount > 0 ? 'Attention Needed' : 'All Clear',
+      badgeColor: kpis.pendingEmployersCount > 0
+        ? 'bg-amber-50 text-amber-700 border-amber-200'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200',
       icon: Building2,
       accentBorder: 'hover:border-amber-300',
     },
     {
       to: '/admin/jobs',
       title: 'Job Moderation & Compliance',
-      description: 'Oversee multi-discipline vacancy listings across all sectors. Inspect AI match score distributions and block spam postings.',
+      description: 'Review vacancy details, applications, and moderation status; investigate flagged listings.',
       stat: `${kpis.activeJobsCount} Active Vacancies`,
-      badge: 'Compliant',
-      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      badge: kpis.flaggedJobsCount > 0 ? 'Review Required' : 'Compliant',
+      badgeColor: kpis.flaggedJobsCount > 0
+        ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200',
       icon: ShieldCheck,
       accentBorder: 'hover:border-emerald-300',
     },
@@ -115,10 +117,7 @@ export const AdminDashboardView = () => {
         </div>
       </div>
 
-      {/* 5. Core Infrastructure Health & Telemetry */}
-      <AdminSystemHealthCard />
-
-      {/* 6. Real-Time Audit Log & Security Events */}
+      {/* 5. Audit Log & Security Events */}
       <AdminRecentAuditLog />
     </div>
   );

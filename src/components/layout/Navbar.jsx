@@ -16,6 +16,7 @@ import {
   logOut,
 } from '../../store/slices/authSlice';
 import { useLogoutUserMutation } from '../../store/api/authApiSlice';
+import toast from 'react-hot-toast';
 
 const NavbarContext = createContext(null);
 
@@ -102,13 +103,23 @@ const UserMenu = () => {
   const [logoutApi] = useLogoutUserMutation();
 
   const handleLogout = async () => {
+    let logoutError;
     try {
       await logoutApi().unwrap();
-    } catch {
-    } finally {
-      dispatch(logOut());
-      navigate('/login');
+    } catch (error) {
+      logoutError = error;
     }
+
+    dispatch(logOut());
+    if (logoutError) {
+      toast.error(
+        logoutError?.data?.message ||
+          'Could not confirm server logout. Please check your connection.'
+      );
+    } else {
+      toast.success('Logged out successfully.');
+    }
+    navigate('/login');
   };
 
   const roleLabel = user?.role?.replace('_', ' ') || 'User';
@@ -157,17 +168,17 @@ const UserMenu = () => {
             </button>
           )}
 
-          {user?.role === 'admin' || user?.role === 'super_admin' ? (
+          {user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'sub_admin' ? (
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                navigate('/admin/dashboard');
+                navigate(user?.role === 'sub_admin' ? '/admin/profile' : '/admin/dashboard');
               }}
               className="w-full text-left px-3 py-1.5 text-xs text-purple-700 hover:bg-purple-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <LayoutDashboard className="w-3.5 h-3.5 text-purple-600" />
-              <span>Admin Dashboard</span>
+              <span>{user?.role === 'sub_admin' ? 'Admin Profile' : 'Admin Dashboard'}</span>
             </button>
           ) : null}
 
@@ -175,7 +186,13 @@ const UserMenu = () => {
             type="button"
             onClick={() => {
               setIsOpen(false);
-              navigate(user?.role === 'employer' ? '/employer/company' : '/profile');
+              navigate(
+                user?.role === 'employer'
+                  ? '/employer/company'
+                  : ['admin', 'super_admin', 'sub_admin'].includes(user?.role)
+                    ? '/admin/profile'
+                    : '/profile'
+              );
             }}
             className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer"
           >

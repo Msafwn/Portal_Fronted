@@ -117,9 +117,8 @@ Configure your environment variables:
 # Backend REST API
 VITE_API_URL=http://localhost:5000/api
 
-# Autonomous AI Counselor Webhook (Optional)
-VITE_AI_AGENT_WEBHOOK_URL=http://localhost:5678/webhook/career-agent
-VITE_PYTHON_AI_URL=http://localhost:5678/webhook/career-agent
+# Python AI & NLP service
+VITE_PYTHON_AI_URL=http://127.0.0.1:8000
 ```
 
 ### 3. Run Development Server

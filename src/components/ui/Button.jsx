@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const Button = ({
   children,
@@ -44,7 +44,7 @@ export const Button = ({
     >
       {loading ? (
         <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <CareerLoaderMark className="h-4 w-4" />
           <span>{loadingText || 'Please wait...'}</span>
         </>
       ) : (

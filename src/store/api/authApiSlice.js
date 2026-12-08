@@ -35,12 +35,12 @@ export const authApiSlice = apiSlice.injectEndpoints({
       }),
     }),
     getCandidateProfile: builder.query({
-      query: () => '/candidate/profile',
+      query: () => '/auth/profile',
       providesTags: ['User'],
     }),
     updateCandidateProfile: builder.mutation({
       query: (profileData) => ({
-        url: '/candidate/profile',
+        url: '/auth/profile',
         method: 'PUT',
         body: profileData,
       }),

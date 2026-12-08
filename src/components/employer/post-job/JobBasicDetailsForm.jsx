@@ -65,7 +65,7 @@ export const JobBasicDetailsForm = ({ formData, onChangeField }) => {
   };
 
   const workModes = [
-    { id: 'On-site', label: 'On-site', desc: 'At Office HQ' },
+    { id: 'Onsite', label: 'Onsite', desc: 'At Office HQ' },
     { id: 'Hybrid', label: 'Hybrid', desc: 'Remote + Office' },
     { id: 'Remote', label: 'Remote', desc: '100% Work from Anywhere' },
   ];
@@ -126,10 +126,12 @@ export const JobBasicDetailsForm = ({ formData, onChangeField }) => {
             <span className="text-rose-500">*</span>
           </label>
           <select
+            required
             value={formData.department}
             onChange={(e) => onChangeField('department', e.target.value)}
             className="w-full px-3.5 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer font-medium"
           >
+            <option value="" disabled>Select a department</option>
             {departmentGroups.map((grp) => (
               <optgroup key={grp.group} label={grp.group}>
                 {grp.items.map((dept) => (
@@ -200,7 +202,7 @@ export const JobBasicDetailsForm = ({ formData, onChangeField }) => {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {employmentTypes.map((type) => {
-              const isSelected = (formData.employmentType || 'Full-Time') === type.id;
+              const isSelected = formData.employmentType === type.id;
               const Icon = type.icon;
               return (
                 <button

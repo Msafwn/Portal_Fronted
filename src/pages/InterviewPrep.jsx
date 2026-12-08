@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-hot-toast';
+import { CareerLoaderMark } from '../components/common/PageLoader';
 import {
   getInterviewQuestions,
   evaluateCandidateAnswer,
@@ -16,7 +17,7 @@ import {
   InterviewFeedbackCard,
   InterviewSummaryScorecard,
 } from '../components/interview';
-import { Clock, Trash2, Award, ArrowRight, CheckCircle2, X } from 'lucide-react';
+import { Clock, Trash2, Award, ArrowRight, X } from 'lucide-react';
 
 const InterviewPrep = () => {
   const [stage, setStage] = useState('setup'); // 'setup' | 'interview' | 'summary'
@@ -32,19 +33,21 @@ const InterviewPrep = () => {
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
-
-  // Load interview history from MongoDB on mount
-  useEffect(() => {
-    loadHistory();
-  }, []);
+  const [historyError, setHistoryError] = useState('');
 
   const loadHistory = async () => {
     setLoadingHistory(true);
+    setHistoryError('');
     try {
       const records = await fetchMyInterviewHistory();
       setHistory(records);
-    } catch (e) {
-      console.warn('Could not load interview history');
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        'Could not load interview history.';
+      setHistoryError(message);
+      toast.error(message);
     } finally {
       setLoadingHistory(false);
     }
@@ -61,20 +64,31 @@ const InterviewPrep = () => {
       setAnswers({});
       setStage('interview');
 
-      // Auto-save new interview session in MongoDB
-      const saved = await saveInterviewToDb({
-        role,
-        questions: generatedQuestions,
-        answers: {},
-        status: 'in_progress',
-      });
-      if (saved?._id) {
+      setCurrentDbId(null);
+      try {
+        const saved = await saveInterviewToDb({
+          role,
+          questions: generatedQuestions,
+          answers: {},
+          status: 'in_progress',
+        });
         setCurrentDbId(saved._id);
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+          error.message ||
+          'Interview started, but it could not be saved to history.'
+        );
       }
 
       toast.success(`🚀 Mock Interview started for ${role.title}! 10 Questions loaded.`);
-    } catch (err) {
-      toast.error(err?.message || 'Groq AI is currently busy or offline. Please check your internet connection and try again.');
+    } catch (error) {
+      toast.error(
+        error.response?.data?.detail ||
+        error.friendlyMessage ||
+        error.message ||
+        'Could not generate interview questions.'
+      );
     } finally {
       setLoading(false);
     }
@@ -89,7 +103,7 @@ const InterviewPrep = () => {
     try {
       const evaluation = await evaluateCandidateAnswer({
         role: selectedRole.title,
-        department: selectedRole.department || 'it',
+        department: selectedRole.department,
         question: currentQ,
         answer: answerText,
         category: currentQ.type || 'Technical',
@@ -109,18 +123,31 @@ const InterviewPrep = () => {
 
       // Persist answer update to MongoDB
       if (currentDbId) {
-        saveInterviewToDb({
-          sessionId: currentDbId,
-          role: selectedRole,
-          questions,
-          answers: updatedAnswers,
-          status: 'in_progress',
-        });
+        try {
+          await saveInterviewToDb({
+            sessionId: currentDbId,
+            role: selectedRole,
+            questions,
+            answers: updatedAnswers,
+            status: 'in_progress',
+          });
+        } catch (error) {
+          toast.error(
+            error.response?.data?.message ||
+            error.message ||
+            'Your answer was evaluated but could not be saved.'
+          );
+        }
       }
 
       toast.success(`AI Graded: ${evaluation.score}/10 points (${evaluation.verdict})`);
-    } catch (err) {
-      toast.error(err?.message || 'Groq AI is currently busy or offline. Please check your internet connection and try again.');
+    } catch (error) {
+      toast.error(
+        error.response?.data?.detail ||
+        error.friendlyMessage ||
+        error.message ||
+        'AI answer evaluation failed.'
+      );
     } finally {
       setIsEvaluating(false);
     }
@@ -137,16 +164,27 @@ const InterviewPrep = () => {
   const finishAndSave = async (status = 'completed') => {
     setStage('summary');
     if (currentDbId) {
-      await saveInterviewToDb({
-        sessionId: currentDbId,
-        role: selectedRole,
-        questions,
-        answers,
-        status,
-      });
-      loadHistory(); // refresh history
+      try {
+        await saveInterviewToDb({
+          sessionId: currentDbId,
+          role: selectedRole,
+          questions,
+          answers,
+          status,
+        });
+        await loadHistory();
+        toast.success('Interview completed and saved to your account.');
+        return;
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+          error.message ||
+          'Interview completed, but it could not be saved.'
+        );
+        return;
+      }
     }
-    toast.success('🎉 Interview Completed & Saved to your account database!');
+    toast.error('Interview completed, but no saved history record is available.');
   };
 
   const handleFinishSession = () => {
@@ -169,8 +207,13 @@ const InterviewPrep = () => {
   };
 
   const handleResumePastInterview = (item) => {
-    setSelectedRole(item.role || PRESET_ROLES[0]);
-    setQuestions(item.questions || []);
+    if (!item.role?.title || !Array.isArray(item.questions) || item.questions.length === 0) {
+      toast.error('This saved interview does not contain a role and questions to resume.');
+      return;
+    }
+
+    setSelectedRole(item.role);
+    setQuestions(item.questions);
     setAnswers(item.answers || {});
     setCurrentDbId(item._id);
     setShowHistory(false);
@@ -191,10 +234,16 @@ const InterviewPrep = () => {
 
   const handleDeleteHistory = async (id, e) => {
     e.stopPropagation();
-    const ok = await deleteInterviewFromDb(id);
-    if (ok) {
+    try {
+      await deleteInterviewFromDb(id);
       setHistory((prev) => prev.filter((item) => item._id !== id));
       toast.success('Interview history record removed.');
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        'Could not delete interview history record.'
+      );
     }
   };
 
@@ -202,24 +251,15 @@ const InterviewPrep = () => {
   const currentAnswerData = currentQ ? answers[currentQ.id] : null;
 
   return (
-    <div className="max-w-5xl 2xl:max-w-6xl 4k:max-w-7xl mx-auto space-y-6 2xl:space-y-8 p-4 sm:p-6 lg:p-8">
-      {/* Top Header Controls: History Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-200/60 flex items-center justify-center text-lg font-bold shrink-0">
-            🎯
-          </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              AI Mock Interview Prep
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                10 Questions
-              </span>
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Practice domain-specific questions with real-time AI scoring & instant feedback.
-            </p>
-          </div>
+    <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
+      <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900">
+            Interview practice
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Practice for a role and get feedback on your answers.
+          </p>
         </div>
         <button
           type="button"
@@ -227,12 +267,12 @@ const InterviewPrep = () => {
             loadHistory();
             setShowHistory(true);
           }}
-          className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:border-blue-400 transition shrink-0 cursor-pointer shadow-2xs"
+          className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:self-auto"
         >
-          <Clock className="w-4 h-4 text-blue-600" />
-          <span>Past Interviews ({history.length})</span>
+          <Clock className="h-4 w-4" />
+          <span>History</span>
         </button>
-      </div>
+      </header>
 
       {/* Stage 1: Setup & Role Picking */}
       {stage === 'setup' && (
@@ -322,9 +362,14 @@ const InterviewPrep = () => {
 
             <div className="p-5 overflow-y-auto space-y-3 flex-1">
               {loadingHistory ? (
-                <div className="py-12 text-center text-sm text-slate-400">
-                  Loading history...
+                <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500">
+                  <CareerLoaderMark className="h-5 w-5" />
+                  <span>Loading history...</span>
                 </div>
+              ) : historyError ? (
+                <p className="py-12 text-center text-sm text-rose-600">
+                  Could not load interview history: {historyError}
+                </p>
               ) : history.length === 0 ? (
                 <div className="py-12 text-center">
                   <span className="text-4xl">📝</span>
@@ -332,7 +377,7 @@ const InterviewPrep = () => {
                     No past mock interviews found.
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Start a mock interview today and your scorecards will appear here automatically!
+                    Start an interview to create a history record.
                   </p>
                 </div>
               ) : (
@@ -345,7 +390,7 @@ const InterviewPrep = () => {
                         hour: '2-digit',
                         minute: '2-digit',
                       })
-                    : 'Recent';
+                    : 'Date not available';
 
                   return (
                     <div
@@ -357,14 +402,16 @@ const InterviewPrep = () => {
                         <span className="text-2xl">{item.role?.icon || '💼'}</span>
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-slate-900 truncate">
-                            {item.role?.title || 'Mock Interview'}
+                            {item.role?.title || 'Role not specified'}
                           </h4>
                           <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
                             <span>{dateStr}</span>
                             <span>•</span>
-                            <span className="capitalize">{item.status || 'completed'}</span>
+                            <span className="capitalize">{item.status || 'Status not specified'}</span>
                             <span>•</span>
-                            <span>{item.answeredCount || 0} / {item.totalQuestions || 10} Answered</span>
+                            <span>
+                              {item.answeredCount ?? 0} / {item.totalQuestions ?? item.questions?.length ?? 0} Answered
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -372,7 +419,7 @@ const InterviewPrep = () => {
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
                           <div className="text-base font-extrabold text-blue-600">
-                            {item.averageScore || 0} / 10
+                            {item.answeredCount ? `${item.averageScore} / 10` : '—'}
                           </div>
                           <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
                             Avg Score

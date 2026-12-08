@@ -65,7 +65,7 @@ export const EmployerJobsTable = () => {
       <div className="p-4 sm:p-5 2xl:p-7 3xl:p-9 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 2xl:gap-3">
-            <h2 className="text-base 2xl:text-xl 3xl:text-2xl font-bold text-slate-900 tracking-tight">Active Job Openings & Seat Status</h2>
+            <h2 className="text-base 2xl:text-xl 3xl:text-2xl font-bold text-slate-900 tracking-tight">Job Openings & Capacity Status</h2>
             <span className="px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-full text-xs 2xl:text-sm 3xl:text-base bg-blue-50 text-blue-700 border border-blue-200 font-bold">
               {jobs.length} Total
             </span>
@@ -117,17 +117,12 @@ export const EmployerJobsTable = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs 2xl:text-sm 3xl:text-base">
-            {paginatedJobs.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="py-8 text-center text-slate-400">
-                  <Briefcase className="w-8 h-8 2xl:w-10 2xl:h-10 text-slate-300 mx-auto mb-2" />
-                  <p className="font-semibold text-slate-700">No job openings found</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Click "Post Job" above to create your first vacancy.</p>
-                </td>
-              </tr>
-            ) : (
-              paginatedJobs.map((job) => {
-              const seatPercent = Math.min(100, Math.round((job.filledSeats / job.totalSeats) * 100));
+            {paginatedJobs.map((job) => {
+              const totalSeats = Number(job.totalSeats) || 0;
+              const filledSeats = Number(job.filledSeats) || 0;
+              const seatPercent = totalSeats > 0
+                ? Math.min(100, Math.round((filledSeats / totalSeats) * 100))
+                : 0;
 
               return (
                 <tr
@@ -166,7 +161,7 @@ export const EmployerJobsTable = () => {
                     <div className="space-y-1 2xl:space-y-1.5">
                       <div className="flex items-center justify-between text-[11px] 2xl:text-xs 3xl:text-sm font-semibold">
                         <span className="text-slate-800">
-                          {job.filledSeats}/{job.totalSeats} Seats
+                          {filledSeats}/{totalSeats} Accepted
                         </span>
                         <span className="text-blue-600 font-bold">
                           {seatPercent}%
@@ -183,7 +178,7 @@ export const EmployerJobsTable = () => {
                         />
                       </div>
                       <div className="text-[10px] 2xl:text-xs 3xl:text-sm text-slate-500">
-                        {job.totalSeats - job.filledSeats} vacancy open
+                        {Math.max(0, totalSeats - filledSeats)} remaining vs capacity
                       </div>
                     </div>
                   </td>
@@ -198,7 +193,7 @@ export const EmployerJobsTable = () => {
                     </div>
                     <div className="flex items-center gap-1 text-[11px] 2xl:text-xs 3xl:text-sm text-emerald-700 font-bold mt-0.5">
                       <Sparkles className="w-3 h-3 2xl:w-4 2xl:h-4 text-emerald-600 shrink-0" />
-                      <span>{job.highMatchCount} High-Match</span>
+                      <span>{job.highMatchCount || 0} high skill matches</span>
                     </div>
                   </td>
 
@@ -235,8 +230,7 @@ export const EmployerJobsTable = () => {
                   </td>
                 </tr>
               );
-            })
-          )}
+            })}
           </tbody>
         </table>
       </div>

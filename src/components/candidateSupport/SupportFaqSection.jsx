@@ -1,23 +1,22 @@
-import React from 'react';
 import { HelpCircle, ChevronDown } from 'lucide-react';
 import { useSupport } from './SupportContext';
 
 const FAQS = [
   {
     q: 'How is my 50-30-20 Compatibility Score calculated?',
-    a: 'The Smart Career AI algorithm evaluates your profile across three weighted dimensions: 50% for Technical Skills match against job requirements, 30% for Practical Experience & Capstone Projects, and 20% for Academic Credentials & Degree verification. Scores update in real time whenever you update your skills or profile.',
+    a: 'Open AI Role Matches to review the compatibility score and the profile details used for each vacancy.',
   },
   {
     q: 'How can I boost my match percentage for a target job?',
-    a: 'Navigate to "AI Role Matches" and check the "Missing Skills" highlighted in red/amber for your desired job. Adding those acquired skills to your Profile or completing a recommended roadmap project will instantly boost your match percentage.',
+    a: 'Keep your saved skills, education, and experience accurate. Compare your profile with the requirements shown for each vacancy.',
   },
   {
     q: 'What happens after I apply for a job?',
-    a: 'Your application is forwarded to the employer portal along with your verified AI Match Report. You can track status updates (Under Review, Shortlisted, Interview Scheduled) in the "My Applications" tab.',
+    a: 'Your application is recorded in My Applications. Any status updates provided by the employer appear there.',
   },
   {
     q: 'Can I change my candidate department field?',
-    a: 'Yes! Use the Department selector in the top bar to switch between Information Technology, Medical & Healthcare, Engineering, and Business & Finance profiles to explore opportunities across all sectors.',
+    a: 'Use the department filter to change which vacancies are displayed. This filter does not change your saved profile department.',
   },
 ];
 

@@ -1,58 +1,47 @@
 import React from 'react';
-import { Outlet, useLocation, Link } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { Outlet, Link } from 'react-router-dom';
 import {
   EmployerPortalProvider,
   useEmployerPortal,
 } from '../../context/EmployerPortalContext';
 import { EmployerSidebar, EmployerTopBar, FloatingRecruiterCopilotWidget } from '../employer';
 import PageLoader from '../common/PageLoader';
-import { selectCurrentUser, setCredentials } from '../../store/slices/authSlice';
-import { useGetMeQuery } from '../../store/api/authApiSlice';
 
 const EmployerPortalShell = () => {
   const { sidebarOpen, setSidebarOpen } = useEmployerPortal();
-  const location = useLocation();
-  const isDarkPage = location.pathname.startsWith('/employer/post-job');
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-blue-100 selection:text-blue-900">
-      {/* Desktop & Tablet Permanent Fixed Sidebar (Tablet: w-16 icon rail, Desktop: w-64) */}
-      <aside className="hidden sm:flex sm:fixed sm:inset-y-0 sm:left-0 w-16 lg:w-64 shrink-0 bg-gradient-to-b from-[#0b1f4c] via-[#091b42] to-[#071536] text-blue-100 flex-col justify-between border-r border-[#1e3a7a]/60 h-screen z-30 shadow-xl shadow-blue-950/20 overflow-hidden transition-[width] duration-300 ease-in-out">
+      {/* Desktop & Tablet Permanent Docked Sidebar (Tablet: w-12 icon rail, Laptop: w-60, Desktop: w-68, 2xl: w-80, 3xl: w-96) */}
+      <aside className="hidden md:flex fixed left-0 top-0 w-12 lg:w-60 xl:w-68 2xl:w-80 3xl:w-96 lg:min-w-[15rem] xl:min-w-[17rem] 2xl:min-w-[20rem] 3xl:min-w-[24rem] bg-gradient-to-b from-[#0b1f4c] via-[#091b42] to-[#071536] text-blue-100 flex-col justify-between border-r border-[#1e3a7a]/60 h-screen z-30 shadow-xl shadow-blue-950/20 overflow-hidden transition-[width] duration-300">
         <EmployerSidebar isDrawer={false} />
       </aside>
 
-      {/* Mobile & Tablet Off-Canvas Drawer (< 1024px) */}
-      <div
-        className={`fixed inset-0 z-50 lg:hidden transition-all duration-300 ${
-          sidebarOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
-        />
-        <aside
-          className={`relative z-50 w-72 max-w-[85vw] bg-gradient-to-b from-[#0b1f4c] via-[#091b42] to-[#071536] text-blue-100 flex flex-col justify-between h-full border-r border-[#1e3a7a]/60 shadow-2xl transition-transform duration-300 ease-in-out transform ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        >
-          <EmployerSidebar isDrawer={true} />
-        </aside>
-      </div>
+      {/* Mobile Drawer (Only on screens < 768px) */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+          />
+          <aside className="relative z-50 w-72 max-w-[85vw] bg-gradient-to-b from-[#0b1f4c] via-[#091b42] to-[#071536] text-blue-100 flex flex-col justify-between h-full border-r border-[#1e3a7a]/60 shadow-2xl">
+            <EmployerSidebar isDrawer={true} />
+          </aside>
+        </div>
+      )}
 
-      {/* Main Right Wrapper (offset by fixed sidebar width on sm/lg+) */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen sm:ml-16 lg:ml-64 transition-[margin] duration-300 ease-in-out">
+      {/* Main Right Wrapper */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen md:ml-12 lg:ml-[15rem] xl:ml-[17rem] 2xl:ml-[20rem] 3xl:ml-[24rem]">
         {/* TopBar with matching light theme */}
         <EmployerTopBar />
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 3xl:p-14 max-w-7xl 2xl:max-w-[2000px] 3xl:max-w-[2400px] 4k:max-w-[2800px] w-full mx-auto space-y-6 2xl:space-y-10">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 3xl:p-14 max-w-7xl 2xl:max-w-[2000px] 3xl:max-w-[2400px] 4k:max-w-[2800px] w-full mx-auto space-y-6 2xl:space-y-10 flex flex-col justify-between">
           <Outlet />
         </main>
 
         {/* Portal Footer */}
-        <footer className="mt-auto shrink-0 bg-white border-t border-slate-200/80 py-4 2xl:py-6 px-6 2xl:px-12 text-center text-xs 2xl:text-base text-slate-500">
+        <footer className="mt-auto bg-white border-t border-slate-200/80 py-4 2xl:py-6 px-6 2xl:px-12 text-center text-xs 2xl:text-base text-slate-500">
           <div className="w-full max-w-[2400px] 3xl:max-w-[2800px] mx-auto px-2 sm:px-4 2xl:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>© 2026 Smart Career Role Match AI System — Employer Operations.</p>
             <div className="flex items-center gap-4 text-[11px] 2xl:text-sm">
@@ -72,6 +61,10 @@ const EmployerPortalShell = () => {
     </div>
   );
 };
+
+import { useSelector, useDispatch } from 'react-redux';
+import { selectCurrentUser, setCredentials } from '../../store/slices/authSlice';
+import { useGetMeQuery } from '../../store/api/authApiSlice';
 
 export const EmployerPortalLayout = () => {
   const reduxUser = useSelector(selectCurrentUser);

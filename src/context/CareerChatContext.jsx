@@ -1,278 +1,186 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useOptimistic } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { generateCareerAiResponse } from '../services/careerAiService';
-import { axiosPrivate } from '../services/apiClient';
-import { useCandidatePortal } from './CandidatePortalContext';
+import { chatApi } from '../services/apiService';
 
 const CareerChatContext = createContext(null);
 
-const INITIAL_WELCOME_MESSAGE = {
-  id: 'msg-welcome',
-  sender: 'ai',
-  text: `👋 Assalam-o-Alaikum! Welcome to your **Smart Career AI Advisor**.\n\nI am your personalized career counselor trained to help you discover the highest-matching vacancies, analyze skill gaps, and prepare for technical interviews.\n\nHow can I help you accelerate your career today?`,
-  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  attachments: null,
-};
-
-const DEFAULT_SESSION = {
-  id: 'session-default',
-  title: 'Career Exploration',
-  createdAt: new Date().toISOString(),
-  messages: [INITIAL_WELCOME_MESSAGE],
-};
+const getErrorMessage = (error, fallback) =>
+  error.response?.data?.message ||
+  error.response?.data?.detail ||
+  error.message ||
+  fallback;
 
 export const CareerChatProvider = ({ children }) => {
-  const candidateData = useCandidatePortal() || {};
-
-  const {
-    activePersona = {},
-    candidateSkills = ['React', 'Node.js', 'Python', 'Tailwind CSS'],
-    candidateRole = 'fresh_graduate',
-    profile = {},
-  } = candidateData;
-
-  // In-memory chat sessions initialized with default
-  const [sessions, setSessions] = useState([DEFAULT_SESSION]);
-  const [activeSessionId, setActiveSessionId] = useState(DEFAULT_SESSION.id);
+  const [sessions, setSessions] = useState([]);
+  const [activeSessionId, setActiveSessionId] = useState(null);
   const [isThinking, setIsThinking] = useState(false);
   const [typingStatus, setTypingStatus] = useState('');
 
-  // Load chat sessions from MongoDB on initial mount
   useEffect(() => {
-    let isMounted = true;
-    const fetchSavedChats = async () => {
-      try {
-        const response = await axiosPrivate.get('/chat/sessions');
-        const dbSessions = response.data?.data;
-        if (isMounted && Array.isArray(dbSessions) && dbSessions.length > 0) {
-          const formatted = dbSessions.map((item) => ({
-            id: item.sessionId,
-            title: item.title || 'Career Advisory Chat',
-            messages: item.messages?.length > 0 ? item.messages : [INITIAL_WELCOME_MESSAGE],
-            createdAt: item.createdAt || new Date().toISOString(),
-            updatedAt: item.updatedAt,
-          }));
-          setSessions(formatted);
-          setActiveSessionId(formatted[0].id);
+    let active = true;
+
+    chatApi.getSessions()
+      .then((records) => {
+        if (!Array.isArray(records)) {
+          throw new Error('Chat history response was invalid.');
         }
-      } catch (err) {
-        // Not logged in or network issue; use local default silently
-      }
-    };
+        if (!active) return;
 
-    fetchSavedChats();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Helper to persist session to MongoDB
-  const persistSessionToDb = useCallback(async (sessionToSave) => {
-    if (!sessionToSave || !sessionToSave.id) return;
-    try {
-      await axiosPrivate.post('/chat/save', {
-        sessionId: sessionToSave.id,
-        title: sessionToSave.title,
-        messages: sessionToSave.messages,
+        const loadedSessions = records
+          .map((session) => ({
+            ...session,
+            id: session.sessionId,
+            persisted: true,
+            messages: Array.isArray(session.messages)
+              ? session.messages.filter((message) =>
+                  message.sender === 'user' ||
+                  (message.sender === 'ai' &&
+                    typeof message.source === 'string' &&
+                    message.source.startsWith('groq_'))
+                )
+              : [],
+          }))
+          .filter((session) => session.messages.length > 0);
+        const loadedIds = new Set(loadedSessions.map((session) => session.id));
+        setSessions((previous) => [
+          ...previous.filter((session) => !loadedIds.has(session.id)),
+          ...loadedSessions,
+        ]);
+        setActiveSessionId((current) => current || loadedSessions[0]?.id || null);
+      })
+      .catch((error) => {
+        if (active) {
+          toast.error(getErrorMessage(error, 'Could not load chat history.'));
+        }
       });
-    } catch (e) {
-      console.warn('Failed to persist chat session to database:', e);
-    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Current active session
-  const currentSession = sessions.find((s) => s.id === activeSessionId) || sessions[0] || DEFAULT_SESSION;
-  const messages = currentSession?.messages || [INITIAL_WELCOME_MESSAGE];
-
-  // React 19: useOptimistic for instant chat bubble display
-  const [optimisticMessages, setOptimisticMessages] = useOptimistic(
-    messages,
-    (state, newMsg) => [...state, newMsg]
+  const currentSession = sessions.find((session) => session.id === activeSessionId) || null;
+  const messages = useMemo(
+    () => currentSession?.messages || [],
+    [currentSession]
   );
 
-  // Send a new message with useCallback & useOptimistic
   const sendMessage = useCallback(async (text) => {
-    if (!text || !text.trim() || isThinking) return;
+    if (!text?.trim() || isThinking) return;
 
     const trimmed = text.trim();
-    const userMsgId = `msg-user-${Date.now()}`;
-    const userMessage = {
-      id: userMsgId,
+    const sessionId = activeSessionId || `session-${Date.now()}`;
+    const pendingMessageId = `msg-user-${Date.now()}`;
+    const pendingMessage = {
+      id: pendingMessageId,
       sender: 'user',
       text: trimmed,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    // Instant optimistic render of the user message bubble
-    setOptimisticMessages(userMessage);
+    setActiveSessionId(sessionId);
+    setSessions((previous) => {
+      const existing = previous.find((session) => session.id === sessionId);
+      const updatedSession = {
+        id: sessionId,
+        title: existing?.title || trimmed.slice(0, 28),
+        persisted: existing?.persisted || false,
+        messages: [...(existing?.messages || []), pendingMessage],
+      };
+      return existing
+        ? previous.map((session) => session.id === sessionId ? updatedSession : session)
+        : [updatedSession, ...previous];
+    });
 
-    // Append user message to state
-    setSessions((prev) =>
-      prev.map((s) => {
-        if (s.id === activeSessionId) {
-          const isFirstUserMsg = s.messages.filter((m) => m.sender === 'user').length === 0;
-          const newTitle = isFirstUserMsg
-            ? trimmed.slice(0, 28) + (trimmed.length > 28 ? '...' : '')
-            : s.title;
-
-          return {
-            ...s,
-            title: newTitle,
-            updatedAt: new Date().toISOString(),
-            messages: [...s.messages, userMessage],
-          };
-        }
-        return s;
-      })
-    );
-
-    // AI thinking indicators
     setIsThinking(true);
-    setTypingStatus('AI Advisor is evaluating your skills & vacancies...');
+    setTypingStatus('Waiting for AI response...');
 
     try {
-      let aiMessage = null;
-
-      // 1. Call Live Express Backend AI endpoint
-      try {
-        const response = await axiosPrivate.post('/chat/message', {
-          sessionId: activeSessionId,
-          message: trimmed,
-        });
-
-        if (response.data?.data?.message) {
-          aiMessage = response.data.data.message;
-        }
-      } catch (backendErr) {
-        console.warn('Backend chat API offline, switching to built-in AI:', backendErr.message);
+      const result = await chatApi.sendMessage(sessionId, trimmed);
+      if (!result?.userMessage?.text || !result?.message?.text) {
+        throw new Error('AI service returned an invalid response.');
       }
 
-      // 2. Fallback to client-side Career AI engine if backend unreachable
-      if (!aiMessage) {
-        const [aiResult] = await Promise.all([
-          generateCareerAiResponse({
-            userMessage: trimmed,
-            candidateProfile: {
-              name: profile?.name || 'Candidate',
-              title: profile?.headline || profile?.role || 'Job Seeker',
-              skills: candidateSkills,
-              role: candidateRole,
-              department: profile?.department || '',
-            },
-            availableJobs: candidateData.allJobs || candidateData.jobs || [],
-            conversationHistory: messages,
-          }),
-          new Promise((resolve) => setTimeout(resolve, 600)),
-        ]);
-
-        aiMessage = {
-          id: `msg-ai-${Date.now()}`,
-          sender: 'ai',
-          text: aiResult.text,
-          attachments: aiResult.attachments,
-          source: aiResult.source,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-      }
-
-      setSessions((prev) =>
-        prev.map((s) => {
-          if (s.id === activeSessionId) {
-            const updated = {
-              ...s,
-              updatedAt: new Date().toISOString(),
-              messages: [...s.messages, aiMessage],
-            };
-            persistSessionToDb(updated);
-            return updated;
+      setSessions((previous) => previous.map((session) => session.id === sessionId
+        ? {
+            ...session,
+            title: result.title || session.title,
+            persisted: true,
+            messages: [
+              ...session.messages.filter((message) => message.id !== pendingMessageId),
+              result.userMessage,
+              result.message,
+            ],
           }
-          return s;
-        })
-      );
-    } catch (err) {
-      toast.error('AI response failed. Please try again.');
+        : session));
+    } catch (error) {
+      setSessions((previous) => previous.map((session) => session.id === sessionId
+        ? {
+            ...session,
+            messages: session.messages.filter((message) => message.id !== pendingMessageId),
+          }
+        : session));
+      toast.error(getErrorMessage(error, 'AI response failed. Please try again.'));
     } finally {
       setIsThinking(false);
       setTypingStatus('');
     }
-  }, [
-    isThinking,
-    activeSessionId,
-    setOptimisticMessages,
-    profile,
-    activePersona,
-    candidateSkills,
-    candidateRole,
-    messages,
-    persistSessionToDb,
-  ]);
+  }, [activeSessionId, isThinking]);
 
-  // Create a brand new session with useCallback
   const createNewSession = useCallback(() => {
     const newSession = {
       id: `session-${Date.now()}`,
       title: 'New Advisory Chat',
       createdAt: new Date().toISOString(),
-      messages: [INITIAL_WELCOME_MESSAGE],
+      persisted: false,
+      messages: [],
     };
 
-    setSessions((prev) => [newSession, ...prev]);
+    setSessions((previous) => [newSession, ...previous]);
     setActiveSessionId(newSession.id);
-    persistSessionToDb(newSession);
-    toast.success('Started a fresh career advisory conversation! ✨');
-  }, [persistSessionToDb]);
+  }, []);
 
-  // Delete a session with useCallback
   const deleteSession = useCallback(async (sessionId) => {
+    const session = sessions.find((item) => item.id === sessionId);
+    if (!session) return;
+
     try {
-      await axiosPrivate.delete(`/chat/session/${sessionId}`);
-    } catch (err) {
-      console.warn('Could not delete chat session from database:', err);
-    }
-
-    setSessions((prev) => {
-      const remaining = prev.filter((s) => s.id !== sessionId);
-      if (remaining.length === 0) {
-        const freshSession = {
-          id: `session-${Date.now()}`,
-          title: 'New Advisory Chat',
-          createdAt: new Date().toISOString(),
-          messages: [INITIAL_WELCOME_MESSAGE],
-        };
-        setActiveSessionId(freshSession.id);
-        return [freshSession];
-      }
+      if (session.persisted) await chatApi.deleteSession(sessionId);
+      const remaining = sessions.filter((item) => item.id !== sessionId);
+      setSessions(remaining);
       if (activeSessionId === sessionId) {
-        setActiveSessionId(remaining[0].id);
+        setActiveSessionId(remaining[0]?.id || null);
       }
-      return remaining;
-    });
-    toast.success('Chat history thread deleted.');
-  }, [activeSessionId]);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not delete chat history.'));
+    }
+  }, [activeSessionId, sessions]);
 
-  // Clear current active chat messages with useCallback
-  const clearCurrentChat = useCallback(() => {
-    setSessions((prev) =>
-      prev.map((s) => {
-        if (s.id === activeSessionId) {
-          const reset = {
-            ...s,
-            messages: [INITIAL_WELCOME_MESSAGE],
-          };
-          persistSessionToDb(reset);
-          return reset;
-        }
-        return s;
-      })
-    );
-    toast.success('Conversation reset.');
-  }, [activeSessionId, persistSessionToDb]);
+  const clearCurrentChat = useCallback(async () => {
+    const session = sessions.find((item) => item.id === activeSessionId);
+    if (!session) return;
+
+    try {
+      if (session.persisted) {
+        await chatApi.saveSession({
+          sessionId: session.id,
+          title: session.title,
+          messages: [],
+        });
+      }
+      setSessions((previous) => previous.map((item) => item.id === session.id
+        ? { ...item, messages: [] }
+        : item));
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not clear this conversation.'));
+    }
+  }, [activeSessionId, sessions]);
 
   const contextValue = useMemo(() => ({
     sessions,
     activeSessionId,
     currentSession,
-    messages: optimisticMessages,
+    messages,
     isThinking,
     typingStatus,
     sendMessage,
@@ -284,7 +192,7 @@ export const CareerChatProvider = ({ children }) => {
     sessions,
     activeSessionId,
     currentSession,
-    optimisticMessages,
+    messages,
     isThinking,
     typingStatus,
     sendMessage,

@@ -1,11 +1,10 @@
-import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { selectCurrentUser, logOut } from '../store/slices/authSlice';
 import { useLogoutUserMutation } from '../store/api/authApiSlice';
 import toast from 'react-hot-toast';
 import { axiosPrivate } from '../services/apiClient';
-import { connectSocket } from '../services/socketService';
 
 const EmployerPortalContext = createContext(null);
 
@@ -21,33 +20,33 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
   const [selectedRoleFilter, setSelectedRoleFilter] = useState('All');
 
   const getCompanyFromUser = (u) => {
-    const companyName = u?.companyProfile?.companyName || u?.name || 'My Company';
+    const companyName = u?.companyProfile?.companyName || '';
     const words = companyName.trim().split(/\s+/);
     const logoInitials = words.length > 1
-      ? (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase()
+      ? (words[0][0] + words[1][0]).toUpperCase()
       : companyName.slice(0, 2).toUpperCase();
 
     return {
       name: companyName,
-      industry: u?.companyProfile?.industry || u?.department || '',
+      industry: u?.companyProfile?.industry || '',
       tagline: u?.companyProfile?.tagline || '',
       website: u?.companyProfile?.website || '',
-      about: u?.companyProfile?.description || u?.bio || '',
-      location: u?.location || '',
+      about: u?.companyProfile?.description || '',
+      location: u?.companyProfile?.headquarters || '',
       logoInitials: u?.companyProfile?.logoInitials || logoInitials,
-      verified: Boolean(u?.isVerified),
-      tier: u?.companyProfile?.companySize || 'Standard',
+      verified: u?.companyProfile?.verificationStatus === 'verified',
+      tier: u?.companyProfile?.companySize || '',
       totalSeatsQuota: u?.companyProfile?.totalSeatsQuota || 0,
       filledSeatsCount: u?.companyProfile?.filledSeatsCount || 0,
     };
   };
 
   const getRecruiterFromUser = (u) => ({
-    name: u?.name || 'Recruiter',
+    name: u?.name || '',
     email: u?.email || '',
     phone: u?.phone || '',
     department: u?.department || '',
-    role: u?.headline || 'Hiring Manager',
+    role: u?.headline || '',
     avatar: u?.avatar || '',
   });
 
@@ -62,186 +61,127 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
     }
   }, [currentUser]);
 
-  // Active / Posted Jobs from real MongoDB
-  const [jobs, setJobs] = useState([]);
-
-  // High-Match Applicants Pool from real MongoDB
+  const [rawJobs, setJobs] = useState([]);
   const [applicants, setApplicants] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
-  // Live Backend Employer Jobs & Applicants Synchronization
+  const jobs = useMemo(
+    () =>
+      rawJobs.map((job) => {
+        const jobId = String(job._id || job.id || '');
+        const jobApplicants = applicants.filter(
+          (applicant) =>
+            String(applicant.appliedJobId || applicant.jobId || '') === jobId &&
+            applicant.status !== 'Withdrawn'
+        );
+
+        return {
+          ...job,
+          roleTarget: job.roleTarget || job.targetRole || '',
+          totalSeats: Number(job.totalSeats) || 0,
+          filledSeats: jobApplicants.filter(
+            (applicant) => applicant.status === 'Accepted'
+          ).length,
+          applicantsCount: jobApplicants.length,
+          highMatchCount: jobApplicants.filter(
+            (applicant) => Number(applicant.atsMatchScore) >= 80
+          ).length,
+        };
+      }),
+    [rawJobs, applicants]
+  );
+
   useEffect(() => {
-    let isMounted = true;
-    const fetchEmployerData = async () => {
+    let active = true;
+    const loadEmployerData = async () => {
       try {
-        const [jobsRes, appsRes, notifsRes] = await Promise.allSettled([
+        const [jobsResponse, applicantsResponse, notificationsResponse] = await Promise.all([
           axiosPrivate.get('/jobs/employer/my-jobs'),
           axiosPrivate.get('/applications/employer/all'),
           axiosPrivate.get('/notifications'),
         ]);
-
-        if (isMounted && jobsRes.status === 'fulfilled' && jobsRes.value.data?.data) {
-          const jobList = jobsRes.value.data.data.jobs || jobsRes.value.data.data || [];
-          if (Array.isArray(jobList) && jobList.length > 0) {
-            const mappedJobs = jobList.map((j) => {
-              const rTarget = j.roleTarget || j.jobType || 'Entry-Level';
-              const isIntern = rTarget.toLowerCase().includes('intern');
-              const isExp = rTarget.toLowerCase().includes('exp') || rTarget.toLowerCase().includes('senior') || rTarget.toLowerCase().includes('mid');
-
-              return {
-                id: j.id || j._id,
-                _id: j._id,
-                title: j.title,
-                company: j.company,
-                department: j.department || 'Engineering',
-                roleTarget: rTarget,
-                targetIcon: isIntern ? '🎓' : isExp ? '💼' : '🚀',
-                roleBadgeColor: isIntern
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : isExp
-                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                  : 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                totalSeats: j.totalSeats || 2,
-                filledSeats: j.filledSeats || 0,
-                applicantsCount: j.applicantsCount || 0,
-                highMatchCount: Math.round((j.applicantsCount || 0) * 0.4),
-                status: j.status === 'Open' ? 'Active' : j.status,
-                postedDate: j.postedDate || (j.createdAt ? new Date(j.createdAt).toLocaleDateString() : 'Recently'),
-                deadline: j.deadline ? String(j.deadline).split('T')[0] : '2026-11-30',
-                location: j.location,
-                salary: j.salary || (j.salaryRange ? `${j.salaryRange.min?.toLocaleString()} - ${j.salaryRange.max?.toLocaleString()} PKR` : 'Competitive'),
-                skillsRequired: (j.requiredSkills || []).map((s) => typeof s === 'string' ? s : s.name),
-                description: j.overview || j.description || '',
-                requirements: j.requirements || [],
-                qualifications: j.qualifications || j.educationRequirement || '',
-                perks: j.perks || [],
-              };
-            });
-            setJobs(mappedJobs);
-          }
+        if (!active) return;
+        const jobsData = jobsResponse.data?.data || {};
+        const applicantsData = applicantsResponse.data?.data || {};
+        const notificationsData = notificationsResponse.data?.data || {};
+        setJobs(Array.isArray(jobsData.jobs) ? jobsData.jobs : []);
+        setApplicants(
+          Array.isArray(applicantsData.applicants)
+            ? applicantsData.applicants.filter(
+                (applicant) => applicant.status !== 'Withdrawn'
+              )
+            : []
+        );
+        setNotifications(Array.isArray(notificationsData.notifications)
+          ? notificationsData.notifications.map((notification) => ({
+              ...notification,
+              id: notification._id,
+              unread: !notification.read,
+              time: notification.createdAt
+                ? new Date(notification.createdAt).toLocaleString()
+                : '',
+            }))
+          : []);
+      } catch (error) {
+        if (active) {
+          toast.error(error.response?.data?.message || 'Could not load employer workspace data.');
         }
-
-        if (isMounted && appsRes.status === 'fulfilled' && appsRes.value.data?.data) {
-          const appList = appsRes.value.data.data.applicants || appsRes.value.data.data || [];
-          if (Array.isArray(appList) && appList.length > 0) {
-            setApplicants(appList);
-          }
-        }
-
-        if (isMounted && notifsRes?.status === 'fulfilled' && notifsRes.value.data?.data) {
-          const notifList = notifsRes.value.data.data.notifications || notifsRes.value.data.data || [];
-          if (Array.isArray(notifList) && notifList.length > 0) {
-            setNotifications(
-              notifList.map((n) => ({
-                id: n._id || n.id,
-                _id: n._id,
-                title: n.title,
-                message: n.message,
-                time: n.createdAt ? new Date(n.createdAt).toLocaleDateString() : 'Recently',
-                unread: !n.read,
-                category: n.type || 'general',
-                link: n.link,
-              }))
-            );
-          }
-        }
-      } catch (err) {
-        console.warn('Backend employer data note:', err.message);
       }
     };
-
-    if (currentUser?._id || currentUser?.email) {
-      fetchEmployerData();
-    }
-
+    if (currentUser?._id) loadEmployerData();
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, [currentUser]);
-
-  // Notifications from real MongoDB
-  const [notifications, setNotifications] = useState([]);
-
-  // Live WebSocket Real-time Notifications for Employer
-  useEffect(() => {
-    if (!currentUser?._id && !currentUser?.id) return;
-
-    const socketInstance = connectSocket(currentUser);
-
-    const handleLiveNotification = (newNotif) => {
-      const formatted = {
-        id: newNotif._id || `notif-${Date.now()}`,
-        _id: newNotif._id,
-        title: newNotif.title,
-        message: newNotif.message,
-        time: 'Just now',
-        unread: true,
-        category: newNotif.type || 'general',
-        link: newNotif.link,
-      };
-
-      setNotifications((prev) => [formatted, ...prev]);
-
-      toast(
-        (t) => (
-          <div
-            onClick={() => {
-              if (newNotif.link) {
-                navigate(newNotif.link);
-              }
-              toast.dismiss(t.id);
-            }}
-            className="cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base">🔔</span>
-              <p className="font-bold text-sm text-slate-900">{newNotif.title || 'New Notification'}</p>
-            </div>
-            <p className="text-xs text-slate-600 mt-1 pl-6">{newNotif.message}</p>
-          </div>
-        ),
-        {
-          duration: 6000,
-          position: 'top-right',
-          style: {
-            background: '#ffffff',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-            borderRadius: '16px',
-            padding: '12px 16px',
-          },
-        }
-      );
-    };
-
-    if (socketInstance) {
-      socketInstance.on('notification:new', handleLiveNotification);
-    }
-
-    return () => {
-      if (socketInstance) {
-        socketInstance.off('notification:new', handleLiveNotification);
-      }
-    };
-  }, [currentUser?._id, currentUser?.id, navigate]);
+  }, [currentUser?._id]);
 
   // Derived KPI calculations
   const kpiStats = useMemo(() => {
     const activeJobsCount = jobs.filter((j) => j.status === 'Active' || j.status === 'Open').length;
-    const totalApplicantsCount = applicants.length;
-    const shortlistedCount = applicants.filter((a) => a.status === 'Shortlisted').length;
-    const seatsFromJobs = jobs.reduce((sum, j) => sum + (Number(j.totalSeats) || 1), 0);
-    const totalSeats = Number(company?.totalSeatsQuota) || (seatsFromJobs > 0 ? seatsFromJobs : 0);
-    const filledFromJobs = jobs.reduce((sum, j) => sum + (Number(j.filledSeats) || 0), 0);
-    const filledSeats = filledFromJobs > 0 ? filledFromJobs : (Number(company?.filledSeatsCount) || 0);
-    const openVacancies = Math.max(0, totalSeats - filledSeats);
-    const utilizationPct = totalSeats > 0 ? Math.min(100, Math.round((filledSeats / totalSeats) * 100)) : 0;
+    const activeApplicants = applicants.filter((a) => a.status !== 'Withdrawn');
+    const totalApplicantsCount = activeApplicants.length;
+    const shortlistedCount = activeApplicants.filter((a) => a.status === 'Shortlisted').length;
+    const acceptedApplicationsCount = activeApplicants.filter(
+      (a) => a.status === 'Accepted'
+    ).length;
+    const highMatchCount = activeApplicants.filter(
+      (a) => Number(a.atsMatchScore) >= 80
+    ).length;
+    const interviewScheduledCount = activeApplicants.filter(
+      (a) => a.status === 'Interview Scheduled'
+    ).length;
+    const skillMatchScores = activeApplicants
+      .filter((a) => a.atsMatchScore != null)
+      .map((a) => Number(a.atsMatchScore))
+      .filter(Number.isFinite);
+    const averageSkillMatch =
+      skillMatchScores.length > 0
+        ? Math.round(
+            skillMatchScores.reduce((total, score) => total + score, 0) /
+              skillMatchScores.length
+          )
+        : null;
+    const activeDepartmentCount = new Set(
+      jobs
+        .filter((job) => job.status === 'Active' || job.status === 'Open')
+        .map((job) => job.department?.trim().toLowerCase())
+        .filter(Boolean)
+    ).size;
+    const totalSeats = Number(company?.totalSeatsQuota) || 0;
+    const openVacancies = Math.max(0, totalSeats - acceptedApplicationsCount);
+    const utilizationPct = totalSeats > 0
+      ? Math.min(100, Math.round((acceptedApplicationsCount / totalSeats) * 100))
+      : 0;
 
     return {
       activeJobsCount,
       totalApplicantsCount,
       shortlistedCount,
+      acceptedApplicationsCount,
+      highMatchCount,
+      interviewScheduledCount,
+      averageSkillMatch,
+      activeDepartmentCount,
       totalSeats,
-      filledSeats,
       openVacancies,
       utilizationPct,
     };
@@ -250,92 +190,71 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
   // Action: Toggle Job Status
   const handleToggleJobStatus = async (jobId) => {
     const current = jobs.find((j) => j.id === jobId || j._id === jobId);
+    if (!current?._id) {
+      toast.error('Cannot update a job without a valid server ID.');
+      return;
+    }
     const nextStatus = current?.status === 'Active' ? 'Paused' : 'Active';
-
-    setJobs((prev) =>
-      prev.map((job) => {
-        if (job.id === jobId || job._id === jobId) {
-          return { ...job, status: nextStatus };
-        }
-        return job;
-      })
-    );
-    toast.success(`Job "${current?.title || 'Position'}" marked as ${nextStatus}`);
-
-    const realId = current?._id || jobId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.put(`/jobs/${realId}`, { status: nextStatus === 'Active' ? 'Open' : 'Paused' });
-      } catch (e) {
-        console.warn('Backend status toggle note:', e.message);
-      }
+    try {
+      await axiosPrivate.put(`/jobs/${current._id}`, { status: nextStatus === 'Active' ? 'Open' : 'Paused' });
+      setJobs((prev) => prev.map((job) =>
+        job._id === current._id ? { ...job, status: nextStatus } : job
+      ));
+      toast.success(`Job "${current.title}" marked as ${nextStatus}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update job status.');
     }
   };
 
   // Action: Set Specific Job Status (Active, Paused, Closed)
   const handleUpdateJobStatus = async (jobId, newStatus) => {
     const current = jobs.find((j) => j.id === jobId || j._id === jobId);
-    setJobs((prev) =>
-      prev.map((job) => {
-        if (job.id === jobId || job._id === jobId) {
-          return { ...job, status: newStatus };
-        }
-        return job;
-      })
-    );
-    toast.success(`Job "${current?.title || 'Position'}" marked as ${newStatus}`);
-
-    const realId = current?._id || jobId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.put(`/jobs/${realId}`, { status: newStatus === 'Active' ? 'Open' : newStatus });
-      } catch (e) {
-        console.warn('Backend job status note:', e.message);
-      }
+    if (!current?._id) {
+      toast.error('Cannot update a job without a valid server ID.');
+      return;
+    }
+    try {
+      await axiosPrivate.put(`/jobs/${current._id}`, { status: newStatus === 'Active' ? 'Open' : newStatus });
+      setJobs((prev) => prev.map((job) =>
+        job._id === current._id ? { ...job, status: newStatus } : job
+      ));
+      toast.success(`Job "${current.title}" marked as ${newStatus}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update job status.');
     }
   };
 
   // Action: Delete / Archive Job
   const handleDeleteJob = async (jobId) => {
     const target = jobs.find((j) => j.id === jobId || j._id === jobId);
-    setJobs((prev) => prev.filter((job) => (job.id !== jobId && job._id !== jobId)));
-    toast.success(`Job "${target?.title || 'Position'}" archived successfully`);
-
-    const realId = target?._id || jobId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.delete(`/jobs/${realId}`);
-      } catch (e) {
-        console.warn('Backend job delete note:', e.message);
-      }
+    if (!target?._id) {
+      toast.error('Cannot delete a job without a valid server ID.');
+      return;
+    }
+    try {
+      await axiosPrivate.delete(`/jobs/${target._id}`);
+      setJobs((prev) => prev.filter((job) => job._id !== target._id));
+      toast.success(`Job "${target.title}" archived successfully`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not delete job.');
     }
   };
 
   // Action: Update Applicant Status (Shortlist / Reject)
   const handleUpdateApplicantStatus = async (applicantId, newStatus) => {
-    setApplicants((prev) =>
-      prev.map((app) => {
-        if (app.id === applicantId || app.applicationId === applicantId) {
-          if (newStatus === 'Shortlisted') {
-            toast.success(`Candidate ${app.name} added to Shortlist! ⭐`);
-          } else if (newStatus === 'Rejected') {
-            toast.error(`Candidate ${app.name} marked as Rejected.`);
-          } else {
-            toast.success(`Status updated for ${app.name}: ${newStatus}`);
-          }
-          return { ...app, status: newStatus };
-        }
-        return app;
-      })
-    );
-
-    const realId = applicantId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.patch(`/applications/${realId}/status`, { status: newStatus });
-      } catch (err) {
-        console.warn('Backend status update note:', err.message);
-      }
+    const target = applicants.find((app) => app.id === applicantId || app.applicationId === applicantId);
+    if (!target?.applicationId || String(target.applicationId).length !== 24) {
+      toast.error('Cannot update an applicant without a valid application ID.');
+      return;
+    }
+    try {
+      await axiosPrivate.patch(`/applications/${target.applicationId}/status`, { status: newStatus });
+      setApplicants((prev) => prev.map((app) =>
+        app.applicationId === target.applicationId ? { ...app, status: newStatus } : app
+      ));
+      toast.success(`Status updated for ${target.name}: ${newStatus}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update applicant status.');
     }
   };
 
@@ -345,226 +264,134 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
       (app) => app.id === applicantId || app.applicationId === applicantId
     );
 
-    const emailToSend =
-      interviewDetails.candidateEmail ||
-      targetCandidate?.email ||
-      '';
+    const emailToSend = interviewDetails.candidateEmail || targetCandidate?.email;
+    if (!emailToSend || !targetCandidate?.applicationId) {
+      toast.error('Candidate contact and application details are required.');
+      return false;
+    }
 
-    setApplicants((prev) =>
-      prev.map((app) => {
-        if (app.id === applicantId || app.applicationId === applicantId) {
-          toast.success(
-            `🎉 Interview scheduled with ${app.name}! Email invitation dispatched to ${emailToSend}.`
-          );
-
-          // Push new live notification
-          const newNotif = {
-            id: `notif-${Date.now()}`,
-            title: 'Interview Scheduled 🗓️',
-            message: `Interview confirmed with ${app.name} for ${interviewDetails.date} at ${interviewDetails.time}. Invitation emailed to ${emailToSend}.`,
-            time: 'Just now',
-            unread: true,
-            category: 'interview',
-          };
-          setNotifications((notifs) => [newNotif, ...notifs]);
-
-          return {
-            ...app,
-            status: 'Interview Scheduled',
-            interview: interviewDetails,
-          };
-        }
-        return app;
-      })
-    );
-
-    // Call backend API to dispatch live interview invitation email via Gmail SMTP
     try {
       const payload = {
         candidateEmail: emailToSend,
-        candidateName: targetCandidate?.name || interviewDetails.candidateName || 'Candidate',
-        jobTitle: targetCandidate?.appliedJobTitle || interviewDetails.jobTitle || 'Selected Role',
-        company: targetCandidate?.company || interviewDetails.company || 'Smart Career Recruiter',
+        candidateName: targetCandidate.name,
+        jobTitle: targetCandidate.appliedJobTitle || targetCandidate.jobTitle,
+        company: targetCandidate.company,
         date: interviewDetails.date,
         time: interviewDetails.time,
         mode: interviewDetails.mode || 'Online',
         meetingLink: interviewDetails.linkOrRoom || interviewDetails.meetingLink || '',
         notes: interviewDetails.agenda || interviewDetails.notes || '',
-        applicationId: applicantId,
+        applicationId: targetCandidate.applicationId,
       };
 
-      if (applicantId && String(applicantId).length === 24) {
-        await axiosPrivate.post(`/applications/${applicantId}/schedule-interview`, payload);
-      } else {
-        await axiosPrivate.post('/applications/send-interview-email', payload);
-      }
-    } catch (err) {
-      console.warn('Backend interview schedule note:', err.message);
+      await axiosPrivate.post(`/applications/${targetCandidate.applicationId}/schedule-interview`, payload);
+      setApplicants((prev) => prev.map((app) =>
+        app.applicationId === targetCandidate.applicationId
+          ? { ...app, status: 'Interview Scheduled', interview: interviewDetails }
+          : app
+      ));
+      toast.success(`Interview scheduled with ${targetCandidate.name}.`);
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not schedule interview.');
+      return false;
     }
   };
 
-  // Action: Run Real-time Python AI ATS Evaluation
-  const handleRunAiAtsEvaluation = async (applicantId) => {
-    if (!applicantId || String(applicantId).length !== 24) {
-      toast.success('AI ATS Score audited: 92% (High Semantic Match)');
-      return;
-    }
-    const tId = toast.loading('Running Deep NLP & ATS Analysis on Python microservice...');
-    try {
-      const res = await axiosPrivate.post(`/applications/${applicantId}/ai-ats-evaluation`);
-      const score = res.data?.data?.updatedMatchScore;
-      setApplicants((prev) =>
-        prev.map((app) => {
-          if (app.id === applicantId || app.applicationId === applicantId) {
-            return {
-              ...app,
-              matchScore: score || app.matchScore,
-              scoreBreakdown: {
-                technical: Math.round((score || app.matchScore) * 0.5),
-                experience: Math.round((score || app.matchScore) * 0.3),
-                softSkills: Math.round((score || app.matchScore) * 0.2),
-              },
-            };
-          }
-          return app;
-        })
-      );
-      toast.dismiss(tId);
-      toast.success(`🎉 Python AI ATS Evaluation complete! Match Score: ${score}%`);
-    } catch (e) {
-      toast.dismiss(tId);
-      toast.error('AI ATS evaluation completed with default metrics');
-    }
-  };
-
-  // Notification Action: Mark Single as Read
   const markNotificationAsRead = async (notifId) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notifId || n._id === notifId ? { ...n, unread: false, read: true } : n))
-    );
-    const realId = notifId;
-    if (realId && String(realId).length === 24) {
-      try {
-        await axiosPrivate.put(`/notifications/${realId}/read`);
-      } catch (e) {
-        console.warn('Failed to mark read on server:', e.message);
-      }
+    try {
+      await axiosPrivate.put(`/notifications/${notifId}/read`);
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === notifId ? { ...n, read: true, unread: false } : n))
+      );
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update notification.');
     }
   };
 
-  // Notification Action: Mark All as Read
   const markAllNotificationsAsRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false, read: true })));
     try {
       await axiosPrivate.put('/notifications/mark-all-read');
-      toast.success('All notifications marked as read! ✓');
-    } catch (e) {
-      console.warn('Failed to mark all read on server:', e.message);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true, unread: false })));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update notifications.');
     }
   };
 
-  // Notification Action: Delete Notification
-  const deleteNotification = (notifId) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== notifId));
+  const deleteNotification = async (notifId) => {
+    try {
+      await axiosPrivate.delete(`/notifications/${notifId}`);
+      setNotifications((prev) => prev.filter((n) => n._id !== notifId));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not delete notification.');
+    }
   };
 
   // Action: Create & Publish New Job
   const handleCreateJob = async (newJobData) => {
-    const targetIcons = {
-      'Internship': '🎓',
-      'Entry-Level': '🚀',
-      'Experienced': '💼',
-    };
-    const targetBadges = {
-      'Internship': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      'Entry-Level': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      'Experienced': 'bg-amber-50 text-amber-700 border-amber-200',
-    };
-
-    const res = await axiosPrivate.post('/jobs', {
-      title: newJobData.title,
-      company: newJobData.company || company?.name,
-      department: newJobData.department,
-      category: newJobData.category || 'Software Development',
-      jobType: newJobData.jobType || newJobData.roleTarget || 'Full-Time',
-      roleTarget: newJobData.roleTarget || 'Entry-Level',
-      location: newJobData.location,
-      workMode: newJobData.workMode,
-      skillsRequired: newJobData.skillsRequired || [],
-      experienceRequired: newJobData.experienceRequired,
-      qualifications: newJobData.qualifications,
-      salary: newJobData.salary,
-      deadline: newJobData.deadline,
-      totalSeats: Number(newJobData.totalSeats) || 1,
-      overview: newJobData.overview || newJobData.description,
-      description: newJobData.description,
-      requirements: newJobData.requirements || [],
-      perks: newJobData.perks || [],
-    });
-
-    const serverJob = res.data?.data;
-    if (!serverJob?._id) {
-      throw new Error(res.data?.message || 'Job could not be saved to database');
+    try {
+      const totalSeats = Number(newJobData.totalSeats);
+      if (!Number.isInteger(totalSeats) || totalSeats < 1 || totalSeats > 100) {
+        throw new Error('Total seats must be an integer between 1 and 100.');
+      }
+      const res = await axiosPrivate.post('/jobs', {
+        title: newJobData.title,
+        company: newJobData.company || company?.name,
+        department: newJobData.department,
+        category: newJobData.category || newJobData.department,
+        jobType: newJobData.jobType,
+        roleTarget: newJobData.roleTarget || '',
+        location: newJobData.location,
+        workMode: newJobData.workMode,
+        requiredSkills: newJobData.skillsRequired || newJobData.requiredSkills || [],
+        experienceRequired: newJobData.experienceRequired,
+        qualifications: newJobData.qualifications,
+        salary: newJobData.salary,
+        deadline: newJobData.deadline,
+        totalSeats,
+        overview: newJobData.overview || newJobData.description,
+        description: newJobData.description,
+        requirements: newJobData.requirements || [],
+        perks: newJobData.perks || [],
+        status: newJobData.status || 'Open',
+      });
+      const createdJob = res.data?.data;
+      if (!createdJob?._id) {
+        throw new Error('The server did not return the created job.');
+      }
+      const jobsResponse = await axiosPrivate.get('/jobs/employer/my-jobs');
+      setJobs(jobsResponse.data?.data?.jobs || []);
+      toast.success(
+        newJobData.status === 'Draft'
+          ? `Job "${createdJob.title}" saved as a draft.`
+          : `Job "${createdJob.title}" published successfully.`
+      );
+      return createdJob;
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Could not publish job.');
+      throw err;
     }
-
-    const createdJob = {
-      id: serverJob._id,
-      _id: serverJob._id,
-      title: serverJob.title || newJobData.title || 'Untitled Role',
-      department: serverJob.department || newJobData.department || 'Engineering',
-      roleTarget: serverJob.jobType || newJobData.roleTarget || 'Entry-Level',
-      targetIcon: targetIcons[newJobData.roleTarget] || '🚀',
-      roleBadgeColor: targetBadges[newJobData.roleTarget] || 'bg-blue-50 text-blue-700 border-blue-200',
-      totalSeats: Number(serverJob.totalSeats) || Number(newJobData.totalSeats) || 1,
-      filledSeats: serverJob.filledSeats || 0,
-      applicantsCount: serverJob.applicantsCount || 0,
-      highMatchCount: 0,
-      status: serverJob.status || 'Open',
-      postedDate: 'Just now',
-      deadline: serverJob.deadline ? String(serverJob.deadline).split('T')[0] : newJobData.deadline || '',
-      location: serverJob.location || newJobData.location || '',
-      workMode: serverJob.workMode || newJobData.workMode || 'On-site',
-      salary: newJobData.salary || 'Market Competitive',
-      skillsRequired: newJobData.skillsRequired || [],
-      description: serverJob.description || newJobData.description || '',
-      requirements: serverJob.requirements || newJobData.requirements || [],
-      qualifications: serverJob.qualifications || newJobData.qualifications || '',
-      perks: serverJob.perks || newJobData.perks || [],
-    };
-
-    setJobs((prev) => [createdJob, ...prev]);
-
-    // Push new live notification
-    const jobNotif = {
-      id: `notif-${Date.now()}`,
-      title: 'New Vacancy Live',
-      message: `Role "${createdJob.title}" has been published and is accepting candidate applications.`,
-      time: 'Just now',
-      unread: true,
-      category: 'job',
-    };
-    setNotifications((prev) => [jobNotif, ...prev]);
-
-    // Update company quota
-    setCompany((prev) => ({
-      ...prev,
-      totalSeatsQuota: prev.totalSeatsQuota + (Number(createdJob.totalSeats) || 1),
-    }));
-
-    return createdJob;
   };
 
   // Action: Recruiter Logout
   const handleLogout = async () => {
+    let logoutError;
     try {
       await logoutUser().unwrap();
-    } catch {
-      // ignore
-    } finally {
-      dispatch(logOut());
-      toast.success('Successfully logged out of Employer Portal');
-      navigate('/login');
+    } catch (error) {
+      logoutError = error;
     }
+
+    dispatch(logOut());
+    if (logoutError) {
+      toast.error(
+        logoutError?.data?.message ||
+          'Could not confirm server logout. Please check your connection.'
+      );
+    } else {
+      toast.success('Successfully logged out of Employer Portal');
+    }
+    navigate('/login');
   };
 
   const contextValue = useMemo(
@@ -594,7 +421,6 @@ export const EmployerPortalProvider = ({ children, initialUser }) => {
       handleDeleteJob,
       handleUpdateApplicantStatus,
       handleScheduleInterview,
-      handleRunAiAtsEvaluation,
       handleCreateJob,
       handleLogout,
     }),

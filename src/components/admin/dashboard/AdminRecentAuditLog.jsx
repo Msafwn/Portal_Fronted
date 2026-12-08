@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FileText,
@@ -70,11 +70,11 @@ export const AdminRecentAuditLog = () => {
             <span className="w-2 h-2 2xl:w-2.5 2xl:h-2.5 rounded-full bg-blue-600" />
             <h3 className="font-bold text-base 2xl:text-xl 3xl:text-2xl text-slate-900 tracking-tight flex items-center gap-2">
               <FileText className="w-4 h-4 2xl:w-5 2xl:h-5 text-blue-600" />
-              <span>Real-Time System Audit Trail</span>
+              <span>System Audit Trail</span>
             </h3>
           </div>
           <p className="text-xs 2xl:text-sm 3xl:text-base text-slate-500 mt-0.5 2xl:mt-1">
-            Immutable log of administrator approvals, automated AI security detections, and verification status changes
+            Audit log of administrator actions, security events, and verification status changes
           </p>
         </div>
 
@@ -111,45 +111,43 @@ export const AdminRecentAuditLog = () => {
           <tbody className="divide-y divide-slate-100">
             {paginatedLogs.length === 0 ? (
               <tr>
-                <td colSpan="5" className="py-8 2xl:py-12 text-center text-slate-400 text-xs 2xl:text-sm 3xl:text-base">
-                  No verified audit trail operations recorded yet. Live actions will appear here.
+                <td colSpan={5} className="py-8 text-center text-slate-500">
+                  No audit records available.
                 </td>
               </tr>
-            ) : (
-              paginatedLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 2xl:py-4 pr-3 font-bold text-slate-800 whitespace-nowrap">
-                    <div className="flex items-center gap-2 2xl:gap-2.5">
-                      {getStatusIcon(log.type)}
-                      <span>{log.action}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 2xl:py-4 pr-3 text-slate-600 font-medium">
-                    {log.detail}
-                  </td>
-                  <td className="py-3 2xl:py-4 pr-3 text-slate-500 font-medium whitespace-nowrap">
-                    <span className="bg-slate-100 text-slate-700 px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-md 2xl:rounded-lg font-semibold">
-                      {log.actor}
-                    </span>
-                  </td>
-                  <td className="py-3 2xl:py-4 pr-3 text-slate-400 font-medium whitespace-nowrap">
-                    <div className="flex items-center gap-1 2xl:gap-1.5">
-                      <Clock className="w-3 h-3 2xl:w-4 2xl:h-4 text-slate-400" />
-                      <span>{log.timestamp}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 2xl:py-4 pl-3 text-right whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-bold border ${getBadgeStyle(
-                        log.type
-                      )}`}
-                    >
-                      {log.type.toUpperCase()}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            )}
+            ) : paginatedLogs.map((log) => (
+              <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                <td className="py-3 2xl:py-4 pr-3 font-bold text-slate-800 whitespace-nowrap">
+                  <div className="flex items-center gap-2 2xl:gap-2.5">
+                    {getStatusIcon(log.type)}
+                    <span>{log.action}</span>
+                  </div>
+                </td>
+                <td className="py-3 2xl:py-4 pr-3 text-slate-600 font-medium">
+                  {log.detail}
+                </td>
+                <td className="py-3 2xl:py-4 pr-3 text-slate-500 font-medium whitespace-nowrap">
+                  <span className="bg-slate-100 text-slate-700 px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-md 2xl:rounded-lg font-semibold">
+                    {log.actor}
+                  </span>
+                </td>
+                <td className="py-3 2xl:py-4 pr-3 text-slate-400 font-medium whitespace-nowrap">
+                  <div className="flex items-center gap-1 2xl:gap-1.5">
+                    <Clock className="w-3 h-3 2xl:w-4 2xl:h-4 text-slate-400" />
+                    <span>{log.timestamp}</span>
+                  </div>
+                </td>
+                <td className="py-3 2xl:py-4 pl-3 text-right whitespace-nowrap">
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-bold border ${getBadgeStyle(
+                      log.type
+                    )}`}
+                  >
+                    {log.type.toUpperCase()}
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -167,7 +165,7 @@ export const AdminRecentAuditLog = () => {
 
       {/* Footer Actions */}
       <div className="pt-2 2xl:pt-4 border-t border-slate-100 flex items-center justify-between text-xs 2xl:text-sm 3xl:text-base text-slate-500">
-        <span>Showing {filteredLogs.length} verified operations</span>
+        <span>Showing {filteredLogs.length} audit records</span>
         <Link
           to="/admin/logs"
           className="inline-flex items-center gap-1.5 text-blue-600 font-bold hover:text-blue-700 transition-colors"

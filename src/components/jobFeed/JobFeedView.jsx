@@ -1,4 +1,3 @@
-import React from 'react';
 import { JobFeedProvider, useJobFeed } from './JobFeedContext';
 import { JobFeedRoleSwitcher } from './JobFeedRoleSwitcher';
 import { JobFeedHeroHeader } from './JobFeedHeroHeader';
@@ -12,7 +11,7 @@ export const JobFeedView = ({
   appliedJobIds = [],
   handleApply,
   profile = {},
-  candidateRole = 'fresh_graduate',
+  candidateRole = '',
   handleSelectRole,
   children,
   className = '',

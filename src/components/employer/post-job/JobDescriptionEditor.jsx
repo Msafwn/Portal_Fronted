@@ -163,12 +163,6 @@ export const JobDescriptionEditor = ({
             placeholder={placeholders.overview}
             className="w-full p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all leading-relaxed"
           />
-          <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-[11px] text-blue-900 flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>
-              Tip: High-clarity job summaries receive up to <strong>40% higher match accuracy</strong> from the AI engine.
-            </span>
-          </div>
         </div>
       )}
 

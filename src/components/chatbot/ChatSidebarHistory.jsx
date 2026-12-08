@@ -75,7 +75,7 @@ export const ChatSidebarHistory = ({ onCloseMobile }) => {
                     e.stopPropagation();
                     deleteSession(session.id);
                   }}
-                  className="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-400 rounded transition-opacity cursor-pointer shrink-0"
+                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-400 rounded transition-opacity cursor-pointer shrink-0"
                   title="Delete thread"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

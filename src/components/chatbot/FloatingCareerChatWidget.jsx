@@ -1,13 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Bot,
   X,
   Maximize2,
   Send,
-  Sparkles,
-  MessageSquare,
-  Minimize2,
 } from 'lucide-react';
 import { useCareerChat } from '../../context/CareerChatContext';
 import { useCandidatePortal } from '../../context/CandidatePortalContext';
@@ -57,9 +54,8 @@ export const FloatingCareerChatWidget = () => {
               <div>
                 <div className="flex items-center gap-1.5">
                   <h3 className="text-xs font-bold text-white">Career AI Assistant</h3>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 </div>
-                <p className="text-[10px] text-slate-400">Online • Ready to assist</p>
+                <p className="text-[10px] text-slate-400">Career questions</p>
               </div>
             </div>
 
@@ -130,7 +126,6 @@ export const FloatingCareerChatWidget = () => {
       >
         <div className="relative">
           <Bot className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-pulse border border-slate-900" />
         </div>
         <span>{isOpen ? 'Minimize Chat' : 'Ask AI Advisor'}</span>
       </button>

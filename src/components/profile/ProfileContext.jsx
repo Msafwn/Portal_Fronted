@@ -1,12 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useDispatch } from 'react-redux';
-import {
-  useUpdateProfileMutation,
-  useUpdateCandidateProfileMutation,
-} from '../../store/api/authApiSlice';
+import { useUpdateCandidateProfileMutation } from '../../store/api/authApiSlice';
 import { setCredentials } from '../../store/slices/authSlice';
-import { axiosPrivate } from '../../services/apiClient';
+import { apiSlice } from '../../store/api/apiSlice';
+import apiClient, { uploadFile } from '../../services/apiClient';
 
 const ProfileContext = createContext(null);
 
@@ -30,7 +28,7 @@ export const ProfileProvider = ({
   experienceList = [],
   handleAddExperience,
   handleDeleteExperience,
-  serverAtsAnalysis,
+  handleConfirmResumeDraft: confirmResumeDraftWithServer,
   children,
 }) => {
   // Local state for editable profile fields
@@ -43,15 +41,12 @@ export const ProfileProvider = ({
   const [linkedin, setLinkedin] = useState(profile.links?.linkedin || '');
   const [portfolio, setPortfolio] = useState(profile.links?.portfolio || '');
   const [uploadedResume, setUploadedResume] = useState(profile.resumeFileName || '');
-  const [localAtsAnalysis, setLocalAtsAnalysis] = useState(serverAtsAnalysis || null);
-
-  useEffect(() => {
-    if (serverAtsAnalysis) {
-      setLocalAtsAnalysis(serverAtsAnalysis);
-    }
-  }, [serverAtsAnalysis]);
+  const [resumeUrl, setResumeUrl] = useState(profile.resumeUrl || '');
   const [resumeSize, setResumeSize] = useState(profile.resumeFileSize || '');
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [resumeDraft, setResumeDraft] = useState(null);
+  const [isConfirmingResumeDraft, setIsConfirmingResumeDraft] = useState(false);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'education' | 'skills' | 'experience' | 'resume'
 
   // Education modal & form state
@@ -61,7 +56,7 @@ export const ProfileProvider = ({
   const [eduField, setEduField] = useState('');
   const [eduCgpa, setEduCgpa] = useState('');
   const [eduYear, setEduYear] = useState('');
-  const [eduStatus, setEduStatus] = useState('Completed');
+  const [eduStatus, setEduStatus] = useState('');
 
   // Experience modal & form state
   const [showExpModal, setShowExpModal] = useState(false);
@@ -83,48 +78,70 @@ export const ProfileProvider = ({
     setLinkedin(profile.links?.linkedin || '');
     setPortfolio(profile.links?.portfolio || '');
     setUploadedResume(profile.resumeFileName || '');
+    setResumeUrl(profile.resumeUrl || '');
     setResumeSize(profile.resumeFileSize || '');
   }, [profile]);
 
-  const handleSaveEducation = (e) => {
+  const handleSaveEducation = async (e) => {
     e.preventDefault();
     if (!eduDegree.trim() || !eduInstitute.trim()) {
       toast.error('Degree name and Institute are required.');
       return;
     }
-    if (handleAddEducation) {
-      handleAddEducation({
+    if (!eduStatus) {
+      toast.error('Please select your enrollment status.');
+      return;
+    }
+    if (!handleAddEducation) {
+      toast.error('Education updates are unavailable.');
+      return;
+    }
+    try {
+      await handleAddEducation({
         degree: eduDegree.trim(),
         institute: eduInstitute.trim(),
-        field: eduField.trim() || profile.department,
-        cgpa: eduCgpa.trim() || '3.70 / 4.0',
-        graduationYear: eduYear.trim() || '2026',
+        field: eduField.trim(),
+        cgpa: eduCgpa.trim(),
+        graduationYear: eduYear.trim(),
         status: eduStatus,
       });
+    } catch {
+      return;
     }
     setEduDegree('');
     setEduInstitute('');
     setEduField('');
     setEduCgpa('');
     setEduYear('');
+    setEduStatus('');
     setShowEduModal(false);
   };
 
-  const handleSaveExperience = (e) => {
+  const handleSaveExperience = async (e) => {
     e.preventDefault();
     if (!expTitle.trim()) {
       toast.error(expType === 'project' ? 'Project Title is required.' : 'Job Title is required.');
       return;
     }
-    if (handleAddExperience) {
-      handleAddExperience({
+    if (!expCompany.trim()) {
+      toast.error(expType === 'project' ? 'Project organization is required.' : 'Company is required.');
+      return;
+    }
+    if (!handleAddExperience) {
+      toast.error('Experience updates are unavailable.');
+      return;
+    }
+    try {
+      await handleAddExperience({
         type: expType,
         title: expTitle.trim(),
-        company: expCompany.trim() || (expType === 'project' ? 'Academic / Portfolio Project' : 'Company'),
-        duration: expDuration.trim() || '2025 – Present',
-        description: expDescription.trim() || 'Hands-on practical deliverables and accomplishments.',
+        company: expCompany.trim(),
+        duration: expDuration.trim(),
+        description: expDescription.trim(),
         link: expLink.trim(),
       });
+    } catch {
+      return;
     }
     setExpTitle('');
     setExpCompany('');
@@ -138,35 +155,33 @@ export const ProfileProvider = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Immediate preview
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setCurrentAvatar(event.target.result);
-    };
-    reader.readAsDataURL(file);
-
-    // Save directly to MongoDB backend
-    const formData = new FormData();
-    formData.append('avatar', file);
-
+    const input = e.currentTarget;
+    setIsUploadingAvatar(true);
     try {
-      const res = await axiosPrivate.post('/candidate/upload-avatar', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const avatarUrl = res.data?.data?.avatar;
-      if (avatarUrl) {
-        setCurrentAvatar(avatarUrl);
-        dispatch(setCredentials({ user: { ...profile, avatar: avatarUrl } }));
+      const response = await uploadFile(
+        apiClient,
+        '/candidate/upload-avatar',
+        file,
+        { fieldName: 'avatar' }
+      );
+      const avatar = response.data?.data?.avatar;
+      if (!avatar) {
+        throw new Error('The server did not return the uploaded avatar URL.');
       }
-      toast.success('Avatar uploaded and saved to database! 📸');
-    } catch (err) {
-      console.warn('Direct avatar file upload note, syncing to profile:', err.message);
-      try {
-        await updateCandidateProfileMutation({ avatar: currentAvatar }).unwrap();
-        toast.success('Profile avatar updated in database!');
-      } catch {
-        toast.success('Profile avatar updated!');
-      }
+
+      setCurrentAvatar(avatar);
+      dispatch(setCredentials({ user: { ...profile, avatar } }));
+      dispatch(apiSlice.util.invalidateTags(['User']));
+      toast.success('Profile avatar uploaded successfully.');
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          'Avatar upload failed. Please try again.'
+      );
+    } finally {
+      setIsUploadingAvatar(false);
+      input.value = '';
     }
   };
 
@@ -174,47 +189,64 @@ export const ProfileProvider = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const input = e.currentTarget;
     setIsUploading(true);
-    const formData = new FormData();
-    formData.append('resume', file);
-
     try {
-      const res = await axiosPrivate.post('/candidate/upload-resume', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const data = res.data?.data;
-      const fileName = data?.resumeFileName || file.name;
-      const fileSize = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
-      setUploadedResume(fileName);
-      setResumeSize(fileSize);
-      if (data?.atsAnalysis) {
-        setLocalAtsAnalysis(data.atsAnalysis);
+      const response = await uploadFile(
+        apiClient,
+        '/candidate/upload-resume',
+        file,
+        { fieldName: 'resume' }
+      );
+      const resume = response.data?.data;
+      if (!resume?.resumeUrl || !resume?.resumeFileName) {
+        throw new Error('The server did not return the uploaded resume details.');
       }
-      if (Array.isArray(data?.extractedSkills) && data.extractedSkills.length > 0 && handleAddSkill) {
-        data.extractedSkills.forEach((sk) => {
-          if (sk && !candidateSkills.some((cs) => (typeof cs === 'string' ? cs : cs?.name || '').toLowerCase() === sk.toLowerCase())) {
-            handleAddSkill(sk);
-          }
-        });
+
+      setUploadedResume(resume.resumeFileName);
+      setResumeUrl(resume.resumeUrl);
+      setResumeSize(resume.resumeFileSize || '');
+      const profileDraft = resume.profileDraft;
+      setResumeDraft(profileDraft ? {
+        skills: (profileDraft.skills || []).map((item) =>
+          typeof item === 'string'
+            ? { name: item, selected: true }
+            : { ...item, name: item.name || '', selected: true }
+        ),
+        education: (profileDraft.education || []).map((item) => ({ ...item, selected: true })),
+        experience: (profileDraft.experience || []).map((item) => ({ ...item, selected: true })),
+        certifications: (profileDraft.certifications || []).map((item) => ({ ...item, selected: true })),
+      } : null);
+      dispatch(apiSlice.util.invalidateTags(['User']));
+      if (resume.profileDraft) {
+        toast.success(`Resume "${resume.resumeFileName}" uploaded. Review the detected details.`);
+      } else {
+        toast.success(`Resume "${resume.resumeFileName}" uploaded successfully.`);
       }
-      const skillsMsg = data?.extractedSkills?.length ? ` (${data.extractedSkills.length} skills detected)` : '';
-      toast.success(`Resume "${fileName}" scanned by NLP ATS engine!${skillsMsg} 📄`);
-    } catch (err) {
-      console.warn('Backend resume upload fallback, saving metadata to profile:', err.message);
-      const fileName = file.name;
-      const fileSize = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
-      setUploadedResume(fileName);
-      setResumeSize(fileSize);
-      try {
-        await updateCandidateProfileMutation({
-          resumeFileName: fileName,
-          resumeFileSize: fileSize,
-          resumeUrl: fileName,
-        }).unwrap();
-      } catch {}
-      toast.success(`Resume "${fileName}" synchronized with database!`);
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          'Resume upload failed. Please try again.'
+      );
     } finally {
       setIsUploading(false);
+      input.value = '';
+    }
+  };
+
+  const confirmResumeDraft = async (draft) => {
+    if (!draft) return;
+    if (typeof confirmResumeDraftWithServer !== 'function') {
+      toast.error('Resume profile review is unavailable.');
+      return;
+    }
+    setIsConfirmingResumeDraft(true);
+    try {
+      await confirmResumeDraftWithServer(draft);
+      setResumeDraft(null);
+    } finally {
+      setIsConfirmingResumeDraft(false);
     }
   };
 
@@ -233,7 +265,7 @@ export const ProfileProvider = ({
         location,
         avatar: currentAvatar,
         links: { github, linkedin, portfolio },
-        resumeUrl: uploadedResume,
+        resumeUrl,
         resumeFileName: uploadedResume,
         resumeFileSize: resumeSize,
         skills: candidateSkills,
@@ -241,14 +273,14 @@ export const ProfileProvider = ({
         experience: experienceList,
       };
       const response = await updateCandidateProfileMutation(payload).unwrap();
-      const updatedUser = response?.data?.profile || response?.data;
+      const updatedUser = response?.data?.profile || response?.data?.user || response?.data;
       if (updatedUser) {
         dispatch(setCredentials({ user: updatedUser }));
       }
       toast.success('Profile and credentials updated successfully to database! 🎉');
     } catch (err) {
       toast.error(
-        err?.data?.message || 'Failed to update profile. Please try again.'
+        err?.data?.message || err?.message || 'Failed to update profile. Please try again.'
       );
     }
   };
@@ -285,6 +317,11 @@ export const ProfileProvider = ({
     uploadedResume,
     resumeSize,
     isUploading,
+    resumeDraft,
+    setResumeDraft,
+    isConfirmingResumeDraft,
+    confirmResumeDraft,
+    isUploadingAvatar,
     activeTab,
     setActiveTab,
     showEduModal,
@@ -320,7 +357,6 @@ export const ProfileProvider = ({
     handlePhotoUpload,
     handleResumeUpload,
     handleSave,
-    serverAtsAnalysis: localAtsAnalysis || serverAtsAnalysis,
   };
 
   return (

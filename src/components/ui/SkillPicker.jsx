@@ -56,7 +56,7 @@ export const SkillPicker = ({
   onAddSkill,
   onRemoveSkill,
   department = '',
-  label = 'Professional Skills',
+  label = 'PROFESSIONAL SKILLS',
   maxSkills = 15,
   className = '',
 }) => {
@@ -94,7 +94,6 @@ export const SkillPicker = ({
     }
   };
 
-  // Resolve department key from prop or default to IT
   const deptKey = resolveDeptKey(department);
   const currentList = DEPARTMENT_SKILLS[deptKey] || DEPARTMENT_SKILLS.it;
   const quickSuggestions = currentList.filter(
@@ -106,90 +105,78 @@ export const SkillPicker = ({
       {/* Label Row */}
       <div className="flex items-center justify-between">
         {label && (
-          <label className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
+          <label className="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
             {label}
           </label>
         )}
         <span
-          className={`text-[9px] font-semibold transition-colors ${
-            isMax ? 'text-amber-600' : 'text-slate-400'
+          className={`text-[10px] font-medium transition-colors ${
+            isMax ? 'text-amber-600 font-bold' : 'text-slate-400'
           }`}
         >
-          {skills.length}/{maxSkills} {isMax ? '(Max)' : ''}
+          {skills.length}/{maxSkills}
         </span>
       </div>
 
-      {/* Selected Skills Badges Area - ONLY rendered when skills exist */}
-      {skills.length > 0 && (
-        <div className="p-1 bg-slate-50/80 border border-slate-200 rounded-lg max-h-14 overflow-y-auto flex flex-wrap gap-1 items-center">
-          {skills.map((skill) => (
+      {/* Selected Skills Container Box */}
+      <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-1.5 min-h-[34px] flex flex-wrap gap-1.5 items-center">
+        {skills.length === 0 ? (
+          <span className="text-[11px] text-slate-400 italic px-1">No skills added yet</span>
+        ) : (
+          skills.map((skill) => (
             <span
               key={skill}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 text-blue-600 border border-blue-200/80"
             >
               {skill}
               <button
                 type="button"
                 onClick={() => onRemoveSkill(skill)}
-                className="hover:text-blue-900 transition-colors cursor-pointer p-0.5"
+                className="hover:text-blue-900 cursor-pointer transition-colors"
                 aria-label={`Remove ${skill}`}
               >
                 <X className="w-2.5 h-2.5" />
               </button>
             </span>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
 
-      {/* Text Input + Add Button (Single clean input row) */}
-      <div className="flex items-center gap-1">
+      {/* Input + Add Button */}
+      <div className="flex items-center gap-1.5">
         <input
           type="text"
           value={customInput}
           onChange={(e) => setCustomInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isMax}
-          placeholder={
-            isMax
-              ? 'Max 15 reached'
-              : 'Type skill & press Enter...'
-          }
-          className={`flex-1 border rounded-lg text-xs px-2 py-1 focus:outline-none transition-colors ${
-            isMax
-              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-              : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-600 focus:border-blue-600'
-          }`}
+          placeholder={isMax ? 'Maximum limit reached' : 'Type skill & press Enter...'}
+          className="w-full bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 px-2.5 py-1.5 focus:outline-none focus:ring-1.5 focus:ring-blue-600 focus:border-blue-600 transition-colors"
         />
         <button
           type="button"
           onClick={handleManualAdd}
           disabled={!customInput.trim() || isMax}
-          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-40 transition-colors shrink-0 cursor-pointer shadow-2xs"
         >
           Add
         </button>
       </div>
 
-      {/* Dynamic Department Skill Suggestions - Single line */}
-      {quickSuggestions.length > 0 && (
-        <div className="flex items-center gap-1 pt-0.5 overflow-hidden whitespace-nowrap">
-          <span className="text-[8.5px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
-            Suggested:
+      {/* Quick Suggestions */}
+      {skills.length < 5 && quickSuggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+          <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider shrink-0">
+            SUGGESTED:
           </span>
           {quickSuggestions.slice(0, 3).map((item) => (
             <button
               key={item.name}
               type="button"
               onClick={() => !isMax && onAddSkill(item.name)}
-              disabled={isMax}
-              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium border border-slate-200 transition-colors shrink-0 ${
-                isMax
-                  ? 'opacity-40 cursor-not-allowed bg-slate-50 text-slate-400'
-                  : 'bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-slate-700 cursor-pointer'
-              }`}
+              className="text-[10px] px-1.5 py-0.5 rounded bg-white hover:bg-blue-50 hover:text-blue-600 text-slate-600 border border-slate-200 cursor-pointer transition-colors shrink-0"
             >
-              <Plus className="w-2.5 h-2.5 text-slate-400" />
-              <span>{item.name}</span>
+              +{item.name}
             </button>
           ))}
         </div>

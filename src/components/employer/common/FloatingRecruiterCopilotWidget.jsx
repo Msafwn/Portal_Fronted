@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
 import {
   Bot,
   X,
@@ -8,16 +7,17 @@ import {
   Lock,
   FileText,
   Mail,
-  RefreshCw,
   Minus,
 } from 'lucide-react';
 import { useEmployerPortal } from '../../../context/EmployerPortalContext';
+import { pythonApiClient } from '../../../services/apiClient';
+import { CareerLoaderMark } from '../../common/PageLoader';
 
 const getCurrentTime = () =>
   new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export const FloatingRecruiterCopilotWidget = () => {
-  const { company, recruiter, kpiStats, jobs = [], applicants = [], sidebarOpen } = useEmployerPortal() || {};
+  const { sidebarOpen, company, kpiStats, jobs } = useEmployerPortal() || {};
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
@@ -26,7 +26,7 @@ export const FloatingRecruiterCopilotWidget = () => {
       id: 'msg-welcome',
       sender: 'ai',
       time: getCurrentTime(),
-      text: `Hello ${recruiter?.name || 'Recruiter'}! I am your Autonomous Recruiter AI for ${company?.name || 'your organization'}. I actively track your applicants, screen for top skill matches, and monitor your private seats quota. How can I assist your hiring pipeline today?`,
+      text: 'Hello! I am your Recruiter AI. I can help review your hiring pipeline, candidate matches, and interview planning. How can I help?',
     },
   ]);
 
@@ -48,8 +48,8 @@ export const FloatingRecruiterCopilotWidget = () => {
     {
       id: 'shortlist',
       icon: Sparkles,
-      label: 'Shortlist Top Candidates',
-      query: 'Shortlist the top AI match candidates for active jobs.',
+      label: 'Review Candidate Pipeline',
+      query: 'Summarize applicant and skill-match counts by active job. Do not name or rank individual candidates.',
     },
     {
       id: 'draft',
@@ -80,84 +80,32 @@ export const FloatingRecruiterCopilotWidget = () => {
     setInputText('');
     setIsThinking(true);
 
-    const AI_AGENT_URL = import.meta.env.VITE_AI_AGENT_WEBHOOK_URL || '/webhook/career-agent';
-
     try {
-      const response = await axios.post(
-        AI_AGENT_URL,
+      const response = await pythonApiClient.post(
+        '/api/copilot/chat',
         {
-          sessionId: `recruiter-session-${company?.name ? company.name.toLowerCase().replace(/[^a-z0-9]/g, '-') : 'active'}`,
-          message: `[RECRUITER MODE] ${query}`,
+          message: query,
           role: 'recruiter',
-          company: company?.name || 'Company',
-          kpiStats: kpiStats || null,
-          jobs: jobs || [],
-          applicants: applicants || [],
+          company: company?.name,
+          kpiStats,
+          jobs: Array.isArray(jobs)
+            ? jobs.slice(0, 10).map((job) => ({
+                title: job.title,
+                department: job.department,
+                status: job.status,
+                totalSeats: job.totalSeats,
+                filledSeats: job.filledSeats,
+                applicantsCount: job.applicantsCount,
+                highMatchCount: job.highMatchCount,
+              }))
+            : [],
+          history: messages.slice(-6).map(({ sender, text }) => ({ sender, text })),
         },
-        {
-          timeout: 35000,
-          headers: { 'Content-Type': 'application/json' },
-        }
       );
-
-      if (response.data) {
-        const data = response.data;
-        const aiReply = data.output || data.text || data.reply || 'Analysis completed.';
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `ai-${messages.length + 2}`,
-            sender: 'ai',
-            time: getCurrentTime(),
-            text: aiReply,
-          },
-        ]);
-        setIsThinking(false);
-        return;
+      const aiReply = response.data?.output || response.data?.text || response.data?.reply;
+      if (!aiReply) {
+        throw new Error('The AI service returned an empty response.');
       }
-    } catch (err) {
-      console.warn('[RecruiterCopilot] Live agent failed, using intelligent simulation:', err.message);
-    }
-
-    setTimeout(() => {
-      let aiReply = '';
-      const lower = query.toLowerCase();
-
-      if (lower.includes('seat') || lower.includes('quota')) {
-        const total = kpiStats?.totalSeats || 0;
-        const filled = kpiStats?.filledSeats || 0;
-        const open = kpiStats?.openVacancies || 0;
-        const util = kpiStats?.utilizationPct || 0;
-        aiReply = `🔒 **Internal HR Seats Quota Report (${company?.name || 'Company'}):**\n\n• **Total Allocated Quota:** ${total} Seats\n• **Filled / Onboarded:** ${filled} Seats (${util}% Capacity)\n• **Remaining Openings:** ${open} Open Vacancies\n\n*(Note: Quota metrics are private and visible only to authorized recruitment administrators.)*`;
-      } else if (lower.includes('shortlist') || lower.includes('candidate') || lower.includes('top')) {
-        if (applicants.length > 0) {
-          const topApps = [...applicants].sort((a, b) => (b.matchScore || b.matchPercentage || 0) - (a.matchScore || a.matchPercentage || 0)).slice(0, 3);
-          const lines = topApps.map((a, i) => `${i + 1}. **${a.name} (${a.matchScore || a.matchPercentage || 80}% AI Match)** — ${a.jobTitle || 'Applied Role'}\n   • Department: ${a.department || 'General'}\n   • Status: ${a.status || 'Pending Review'}`);
-          aiReply = `✨ **Top High-Match Applicants in Pipeline:**\n\n${lines.join('\n\n')}`;
-        } else {
-          aiReply = `Currently there are no applicants submitted for your vacancies yet. Once candidates apply, the 50-30-20 AI matching engine will rank them here automatically.`;
-        }
-      } else if (lower.includes('job description') || lower.includes('draft')) {
-        aiReply = `✍️ **Drafted Job Specification:**\n\n**Company:** ${company?.name || 'Organization'}\n**Title:** Junior Full-Stack Developer\n**Target Role:** 🎓 Student / Intern / Graduate\n**Core Skills:** React.js, Node.js, MongoDB\n\n**Key Responsibilities:**\n• Build responsive user interfaces and clean components.\n• Integrate REST APIs and database models.\n• Participate in team agile sprints.\n\n*You can post this directly using the Post Job page.*`;
-      } else if (lower.includes('interview') || lower.includes('invite')) {
-        aiReply = `✉️ **Candidate Interview Invite Template:**\n\n**Subject:** Interview Invitation with ${company?.name || 'Our Team'}\n\n*"Dear [Candidate Name],\n\nCongratulations! Based on your strong AI compatibility score and application credentials, we would like to invite you to an interview for the [Job Title] position at ${company?.name || 'our company'}.\n\nPlease let us know your availability: [Scheduling Link]. We look forward to connecting with you!"*\n\n*— ${recruiter?.name || 'Talent Acquisition Team'}, ${company?.name || 'Company'}*`;
-      } else if (lower === 'h' || lower === 'hi' || lower === 'hello' || lower === 'salam' || lower === 'hey' || lower.includes('salam')) {
-        aiReply = `Walaikum Assalam! 🌸 Welcome to **${company?.name || 'Company'} Recruiter Copilot**.
-
-Main aapki hiring team ka autonomous AI copilot hoon. Main aapki kya madad kar sakta hoon?
-
-1. 📊 **Live Seats Quota Report** (Remaining seats & active openings check karein)
-2. 👥 **Candidate Shortlisting** (Top high-match applicants filter karein)
-3. ✉️ **Interview Invite Drafts** (Shortlisted candidates ke liye invite emails generate karein)
-4. 📝 **Job Description Builder** (Nayi vacancy ke liye requirements formulate karein)
-
-Bataiye, kis kaam se shuru karein?`;
-      } else {
-        const activeJobs = jobs.filter((j) => j.status === 'Active' || j.status === 'Open').length;
-        const highMatches = applicants.filter((a) => (a.matchScore || a.matchPercentage || 0) >= 80).length;
-        aiReply = `Currently, you have **${activeJobs} active vacancies** with **${applicants.length} total candidates**. ${highMatches} candidates meet our high-compatibility threshold (≥80%). You can review all profiles in the **Applicants Desk**.`;
-      }
-
       setMessages((prev) => [
         ...prev,
         {
@@ -167,8 +115,21 @@ Bataiye, kis kaam se shuru karein?`;
           text: aiReply,
         },
       ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${messages.length + 2}`,
+          sender: 'ai',
+          time: getCurrentTime(),
+          text: err.response?.data?.detail
+            || err.response?.data?.message
+            || 'Recruiter AI is unavailable. Check that the Python AI service is running and try again.',
+        },
+      ]);
+    } finally {
       setIsThinking(false);
-    }, 800);
+    }
   };
 
   if (sidebarOpen) return null;
@@ -200,12 +161,9 @@ Bataiye, kis kaam se shuru karein?`;
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs font-bold text-white leading-none">Smart Recruiter AI</h3>
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 leading-none">
-                    Online
-                  </span>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1 leading-none">
-                  {company?.name || 'Company'} Talent Engine • Quota Watchdog
+                  {company?.name || 'Employer workspace'} assistant
                 </p>
               </div>
             </div>
@@ -279,7 +237,7 @@ Bataiye, kis kaam se shuru karein?`;
 
             {isThinking && (
               <div className="flex items-center gap-2 text-slate-500 text-xs py-1">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                <CareerLoaderMark className="h-4 w-4" />
                 <span>Recruiter AI is analyzing pipeline data...</span>
               </div>
             )}

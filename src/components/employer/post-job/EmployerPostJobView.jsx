@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast';
 import { useEmployerPortal } from '../../../context/EmployerPortalContext';
 import { axiosPrivate } from '../../../services/apiClient';
+import { CareerLoaderMark } from '../../common/PageLoader';
 
 // Compound Components
 import { JobTargetRoleSelector } from './JobTargetRoleSelector';
@@ -26,29 +27,25 @@ export const EmployerPostJobView = () => {
 
   // Form State
   const [formData, setFormData] = useState({
-    targetRole: 'fresh_graduate', // 'student' | 'fresh_graduate' | 'experienced'
+    targetRole: '',
     title: '',
-    department: 'Computer Science & IT',
-    workMode: 'Hybrid',
-    employmentType: 'Full-Time',
-    location: company?.location || 'Islamabad, PK (Blue Area)',
-    salary: 'PKR 90,000 - 140,000 / mo',
-    deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    totalSeats: 2,
-    experienceRequired: '0',
+    department: '',
+    workMode: '',
+    employmentType: '',
+    location: company?.location || '',
+    salary: '',
+    deadline: '',
+    totalSeats: '',
+    experienceRequired: '',
     skills: [],
     overview: '',
     responsibilities: [],
     qualifications: '',
-    perks: [
-      'Flexible Hybrid / Remote Schedule',
-      'Comprehensive Health & OPD Insurance',
-      'Annual Performance Bonus & Appraisal',
-      'Paid Certifications & Professional Upskilling',
-    ],
+    perks: [],
   });
 
   const [showMobilePreviewModal, setShowMobilePreviewModal] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   // Field change helpers
   const handleFieldChange = (field, value) => {
@@ -100,106 +97,63 @@ export const EmployerPostJobView = () => {
     });
   };
 
-  // Auto-fill template generator (Powered by Python NLP Microservice + Dynamic Fallback)
+  // Generate job details with the configured Groq LLM.
   const handleAutofillTemplate = async () => {
-    const loadingToast = toast.loading('🤖 Python AI is crafting role description & requirements...');
+    if (!formData.title.trim() || !formData.department) {
+      toast.error('Enter a job title and select a department before generating a description.');
+      return;
+    }
+
+    const loadingToast = toast.loading('Groq AI is drafting the job description...', {
+      icon: <CareerLoaderMark className="h-5 w-5" />,
+    });
+
     try {
       const res = await axiosPrivate.post('/jobs/ai-generate-description', {
-        title: formData.title.trim() || 'Software Engineer',
+        title: formData.title.trim(),
         department: formData.department,
         targetRole: formData.targetRole,
         skills: formData.skills,
-        companyName: company?.name || 'Company',
+        companyName: company?.name || '',
       });
 
-      if (res.data?.data) {
-        const aiData = res.data.data;
-        setFormData((prev) => ({
-          ...prev,
-          title: prev.title.trim() ? prev.title : aiData.title,
-          overview: aiData.overview || prev.overview,
-          responsibilities: Array.isArray(aiData.responsibilities) && aiData.responsibilities.length > 0
-            ? aiData.responsibilities
-            : prev.responsibilities,
-          qualifications: aiData.qualifications || prev.qualifications,
-          skills: prev.skills.length > 0 ? prev.skills : (aiData.suggestedSkills || prev.skills),
-          salary: prev.salary ? prev.salary : (aiData.salaryGuidance || prev.salary),
-          perks: prev.perks.length > 0 ? prev.perks : (aiData.perks || prev.perks),
-        }));
-        toast.dismiss(loadingToast);
-        toast.success(`✨ AI generated description for "${aiData.title || formData.title}"!`);
-        return;
+      const aiData = res.data?.data;
+      if (!aiData?.overview || !Array.isArray(aiData.responsibilities)) {
+        throw new Error('AI returned an incomplete job description. Please try again.');
       }
-    } catch (err) {
-      console.warn('AI generator fallback note:', err.message);
+
+      setFormData((prev) => ({
+        ...prev,
+        title: prev.title.trim() ? prev.title : aiData.title,
+        overview: aiData.overview,
+        responsibilities: aiData.responsibilities,
+        qualifications: aiData.qualifications || prev.qualifications,
+        skills: prev.skills.length > 0
+          ? prev.skills
+          : (aiData.suggestedSkills || prev.skills),
+        salary: prev.salary || aiData.salaryGuidance || prev.salary,
+        perks: prev.perks.length > 0 ? prev.perks : (aiData.perks || prev.perks),
+      }));
+
+      toast.success(`AI generated description for "${aiData.title || formData.title}"!`);
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.response?.data?.detail ||
+        error.message ||
+        'Could not generate the job description.';
+      toast.error(message);
+    } finally {
+      toast.dismiss(loadingToast);
     }
-
-    toast.dismiss(loadingToast);
-
-    // Fallback template generator (Dynamic by Department)
-    const dept = (formData.department || '').toLowerCase();
-    const compName = company?.name || 'Company';
-
-    let defaultTitle = formData.title.trim();
-    let templateOverview = '';
-    let templateResponsibilities = [];
-    let templateQualifications = '';
-
-    if (dept.includes('med') || dept.includes('health') || dept.includes('pharm')) {
-      defaultTitle = defaultTitle || 'Clinical Pharmacist / Medical Officer';
-      templateOverview = `We are seeking a dedicated and licensed ${defaultTitle} to join our healthcare team at ${compName}. In this role, you will collaborate with senior physicians, monitor patient therapeutic regimens, and ensure high clinical quality standards.`;
-      templateResponsibilities = [
-        'Monitor patient medication regimens, drug safety verifications, and clinical dosage plans.',
-        'Collaborate with multi-disciplinary medical staff and attending physicians during rounds.',
-        'Maintain accurate Electronic Health Records (EHR/EMR) with strict patient confidentiality standards.',
-        'Participate in hospital pharmacovigilance audits, diagnostic reporting, and quality control.',
-      ];
-      templateQualifications = 'MBBS, Pharm.D, BDS, or equivalent accredited medical degree. Active licensing (PMDC / PMC / Pharmacy Council) and clinical internship completion.';
-    } else if (dept.includes('eng') || dept.includes('civil') || dept.includes('mech') || dept.includes('elect')) {
-      defaultTitle = defaultTitle || 'Structural Design & Site Engineer';
-      templateOverview = `We are looking for a qualified ${defaultTitle} to join our engineering and infrastructure division at ${compName}. You will participate in technical design calculations, computational modeling, and on-site project execution.`;
-      templateResponsibilities = [
-        'Perform computational engineering load calculations and produce CAD / BIM blueprints.',
-        'Supervise on-site construction works, contractor execution, and safety standard compliance.',
-        'Coordinate with structural architects, project managers, and geotechnical survey teams.',
-        'Prepare technical progress reports, material bill of quantities (BOQ), and cost estimates.',
-      ];
-      templateQualifications = 'B.E. / B.Tech in Civil, Mechanical, or Electrical Engineering. Valid PEC registration and practical experience with AutoCAD, Revit, or structural design tools.';
-    } else if (dept.includes('bus') || dept.includes('fin') || dept.includes('acc') || dept.includes('mkt')) {
-      defaultTitle = defaultTitle || 'Financial Planning & Risk Analyst';
-      templateOverview = `We are looking for an analytical ${defaultTitle} to join our corporate business & finance department at ${compName}. You will drive strategic financial modeling, portfolio risk valuations, and executive reporting.`;
-      templateResponsibilities = [
-        'Build and maintain dynamic financial models, discounted cash-flow (DCF) simulations, and quarterly forecasts.',
-        'Analyze balance sheets, expense variances, and operational margins to identify efficiency gains.',
-        'Collaborate with corporate auditors and finance leads to ensure IFRS and taxation compliance.',
-        'Develop visual management reporting decks and KPI analytics dashboards.',
-      ];
-      templateQualifications = 'BBA, MBA in Finance / Accounting, or ACCA / CA qualification. Strong analytical modeling skills, financial acumen, and data reporting experience.';
-    } else {
-      defaultTitle = defaultTitle || 'Associate Full Stack Developer';
-      templateOverview = `We are looking for an ambitious, forward-thinking ${defaultTitle} to join our high-impact team at ${compName}. In this position, you will work alongside senior software architects and product leads to craft scalable software systems powered by AI-centric workflows.`;
-      templateResponsibilities = [
-        'Architect, implement, and maintain resilient features for our core web platforms.',
-        'Collaborate closely with UI/UX designers and product managers to refine technical specifications.',
-        'Participate actively in code reviews, automated CI/CD deployment pipelines, and architecture syncs.',
-        'Troubleshoot, debug, and optimize application performance across diverse client environments.',
-      ];
-      templateQualifications = 'BS/MS in Computer Science, Software Engineering, or demonstrable open-source / project portfolio. Passion for clean architecture, modern frameworks, and rapid learning.';
-    }
-
-    setFormData((prev) => ({
-      ...prev,
-      title: defaultTitle,
-      overview: templateOverview,
-      responsibilities: templateResponsibilities,
-      qualifications: templateQualifications,
-    }));
-
-    toast.success(`✨ Auto-filled template for ${defaultTitle}!`);
   };
 
   // Validation
   const validateForm = () => {
+    if (!company?.name?.trim()) {
+      toast.error('Add your company name in Company Profile before posting a job');
+      return false;
+    }
     if (!formData.title.trim()) {
       toast.error('Please enter a Job Title / Designation');
       return false;
@@ -208,15 +162,72 @@ export const EmployerPostJobView = () => {
       toast.error('Please enter a primary Location');
       return false;
     }
+    if (!formData.department) {
+      toast.error('Please select a department');
+      return false;
+    }
+    if (!formData.workMode) {
+      toast.error('Please select a work mode');
+      return false;
+    }
+    if (!formData.employmentType) {
+      toast.error('Please select an employment type');
+      return false;
+    }
+    if (!formData.deadline) {
+      toast.error('Please select an application deadline');
+      return false;
+    }
+    const totalSeats = Number(formData.totalSeats);
+    if (!Number.isInteger(totalSeats) || totalSeats < 1 || totalSeats > 100) {
+      toast.error('Select a total headcount between 1 and 100');
+      return false;
+    }
+    if (!/^\d+\+?$/.test(String(formData.experienceRequired || '').trim())) {
+      toast.error('Please select the minimum professional experience');
+      return false;
+    }
     if (formData.skills.length === 0) {
       toast.error('Please add at least 1 required skill');
       return false;
     }
-    if (!formData.totalSeats || Number(formData.totalSeats) < 1) {
-      toast.error('Total seats must be at least 1');
+    if (!formData.overview.trim()) {
+      toast.error('Please add a job overview');
       return false;
     }
     return true;
+  };
+
+  const buildJobPayload = (status = 'Open') => {
+    const mappedRoleTarget =
+      formData.targetRole === 'student'
+        ? 'Internship'
+        : formData.targetRole === 'fresh_graduate'
+        ? 'Entry-Level'
+        : formData.targetRole === 'experienced'
+        ? 'Experienced'
+        : '';
+
+    return {
+      title: formData.title.trim(),
+      department: formData.department,
+      ...(mappedRoleTarget && { roleTarget: mappedRoleTarget }),
+      workMode: formData.workMode,
+      employmentType: formData.employmentType,
+      jobType: formData.employmentType,
+      location: formData.location.trim(),
+      salary: formData.salary.trim(),
+      deadline: formData.deadline,
+      totalSeats: Number(formData.totalSeats),
+      experienceRequired: Number.parseInt(formData.experienceRequired, 10),
+      skillsRequired: formData.skills,
+      description: formData.overview.trim(),
+      overview: formData.overview.trim(),
+      requirements: formData.responsibilities,
+      qualifications: formData.qualifications,
+      perks: formData.perks,
+      status,
+    };
   };
 
   // React 19: useActionState for job posting form action with automatic pending status
@@ -225,37 +236,8 @@ export const EmployerPostJobView = () => {
       if (!validateForm()) return { success: false, error: 'Validation failed' };
 
       try {
-        const mappedRoleTarget =
-          formData.targetRole === 'student'
-            ? 'Internship'
-            : formData.targetRole === 'fresh_graduate'
-            ? 'Entry-Level'
-            : 'Experienced';
-
-        const payload = {
-          title: formData.title.trim(),
-          department: formData.department,
-          roleTarget: mappedRoleTarget,
-          targetRoleKey: formData.targetRole,
-          workMode: formData.workMode,
-          employmentType: formData.employmentType || 'Full-Time',
-          jobType: formData.employmentType || 'Full-Time',
-          location: formData.location.trim(),
-          salary: formData.salary.trim(),
-          deadline: formData.deadline,
-          totalSeats: Number(formData.totalSeats) || 1,
-          experienceRequired: formData.experienceRequired,
-          skillsRequired: formData.skills,
-          description: formData.overview || `${formData.title} opening at ${company?.name || 'Company'}`,
-          overview: formData.overview,
-          requirements: formData.responsibilities,
-          qualifications: formData.qualifications,
-          perks: formData.perks,
-          status: 'Active',
-        };
-
         // Invoke Context Action (calls backend POST /api/jobs)
-        await handleCreateJob(payload);
+        await handleCreateJob(buildJobPayload());
         toast.success('Job published successfully! 🚀');
 
         // Navigate to Jobs
@@ -264,7 +246,7 @@ export const EmployerPostJobView = () => {
         return { success: true, error: null };
       } catch (err) {
         console.error('Error publishing job:', err);
-        toast.error(err?.message || 'Failed to publish job. Please check all fields.');
+        toast.error('Failed to publish job. Please check all fields.');
         return { success: false, error: err.message };
       }
     },
@@ -277,8 +259,18 @@ export const EmployerPostJobView = () => {
   };
 
   // Save as Draft Action
-  const handleSaveDraft = () => {
-    toast.success('Job draft saved locally to your recruitment queue!');
+  const handleSaveDraft = async () => {
+    if (!validateForm()) return;
+
+    setIsSavingDraft(true);
+    try {
+      await handleCreateJob(buildJobPayload('Draft'));
+      navigate('/employer/jobs');
+    } catch {
+      // The context reports the API error.
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   return (
@@ -309,7 +301,7 @@ export const EmployerPostJobView = () => {
             </h1>
             <span className="inline-flex items-center gap-1 2xl:gap-1.5 text-[11px] 2xl:text-xs 3xl:text-sm font-bold px-2.5 py-0.5 2xl:px-3.5 2xl:py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 whitespace-nowrap">
               <CheckCircle className="w-3 h-3 2xl:w-4 2xl:h-4 shrink-0" />
-              <span className="whitespace-nowrap">AI Matching Engine Ready</span>
+              <span className="whitespace-nowrap">Profile Skill Matching</span>
             </span>
           </div>
         </div>
@@ -320,10 +312,11 @@ export const EmployerPostJobView = () => {
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="flex items-center gap-1.5 2xl:gap-2 px-3.5 py-2 2xl:px-5 2xl:py-2.5 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-100/90 hover:bg-slate-200 text-slate-700 text-xs 2xl:text-sm 3xl:text-base font-bold transition-all cursor-pointer shadow-2xs"
+            disabled={isSavingDraft || isSubmitting}
+            className="flex items-center gap-1.5 2xl:gap-2 px-3.5 py-2 2xl:px-5 2xl:py-2.5 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-100/90 hover:bg-slate-200 text-slate-700 text-xs 2xl:text-sm 3xl:text-base font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" />
-            <span>Save as Draft</span>
+            <span>{isSavingDraft ? 'Saving Draft...' : 'Save as Draft'}</span>
           </button>
 
           {/* Preview Job Card (Mobile trigger) */}
@@ -380,7 +373,6 @@ export const EmployerPostJobView = () => {
             experienceRequired={formData.experienceRequired}
             onChangeExperience={(val) => handleFieldChange('experienceRequired', val)}
             department={formData.department}
-            targetRole={formData.targetRole}
           />
 
           {/* 5. Description & Perks Editor */}
@@ -411,9 +403,10 @@ export const EmployerPostJobView = () => {
               <button
                 type="button"
                 onClick={handleSaveDraft}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap"
+                disabled={isSavingDraft || isSubmitting}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap disabled:opacity-50"
               >
-                Save as Draft
+                {isSavingDraft ? 'Saving Draft...' : 'Save as Draft'}
               </button>
               <button
                 type="button"
@@ -432,8 +425,8 @@ export const EmployerPostJobView = () => {
         <div className="hidden lg:block lg:col-span-5">
           <JobPostLivePreview
             jobData={formData}
-            companyName={company?.name || 'Company'}
-            companyLogo={company?.logoInitials || (company?.name ? company.name.slice(0, 2).toUpperCase() : 'CO')}
+            companyName={company?.name || ''}
+            companyLogo={company?.logoInitials || ''}
             companyLocation={company?.location || ''}
           />
         </div>
@@ -456,8 +449,8 @@ export const EmployerPostJobView = () => {
             <div className="p-2">
               <JobPostLivePreview
                 jobData={formData}
-                companyName={company?.name || 'Company'}
-                companyLogo={company?.logoInitials || (company?.name ? company.name.slice(0, 2).toUpperCase() : 'CO')}
+                companyName={company?.name || ''}
+                companyLogo={company?.logoInitials || ''}
                 companyLocation={company?.location || ''}
               />
             </div>

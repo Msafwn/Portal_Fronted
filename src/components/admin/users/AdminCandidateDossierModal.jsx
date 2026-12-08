@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import {
   X,
   Mail,
@@ -6,12 +5,8 @@ import {
   MapPin,
   GraduationCap,
   Briefcase,
-  Sparkles,
-  ShieldCheck,
   ShieldAlert,
-  AlertTriangle,
   Trash2,
-  Calendar,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -23,9 +18,6 @@ export const AdminCandidateDossierModal = ({
   onDelete,
 }) => {
   if (!isOpen || !candidate) return null;
-
-  const [banReasonInput, setBanReasonInput] = useState('');
-  const [showBanInput, setShowBanInput] = useState(false);
 
   const getRoleBadgeStyle = (role) => {
     switch (role) {
@@ -65,17 +57,14 @@ export const AdminCandidateDossierModal = ({
         <div className="p-5 sm:p-6 2xl:p-8 3xl:p-9 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/60">
           <div className="flex items-center gap-3.5 2xl:gap-5">
             {candidate.avatar ? (
-              <img loading="lazy" decoding="async"
+              <img
                 src={candidate.avatar}
                 alt={candidate.name}
                 className="w-14 h-14 2xl:w-20 2xl:h-20 3xl:w-24 3xl:h-24 rounded-2xl object-cover border-2 border-white shadow-xs"
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                }}
               />
             ) : (
               <div className="w-14 h-14 2xl:w-20 2xl:h-20 3xl:w-24 3xl:h-24 rounded-2xl bg-blue-600 text-white font-bold text-lg 2xl:text-3xl flex items-center justify-center shadow-xs">
-                {(candidate.name || 'C').charAt(0).toUpperCase()}
+                {candidate.name.charAt(0)}
               </div>
             )}
             <div>
@@ -148,7 +137,7 @@ export const AdminCandidateDossierModal = ({
               </span>
               <div className="flex items-center gap-1.5 2xl:gap-2 text-slate-800 font-semibold truncate">
                 <MapPin className="w-3.5 h-3.5 2xl:w-4.5 2xl:h-4.5 text-slate-400 shrink-0" />
-                <span>{candidate.city || 'Pakistan'}</span>
+                <span>{candidate.city || 'Not provided'}</span>
               </div>
             </div>
           </div>
@@ -173,13 +162,13 @@ export const AdminCandidateDossierModal = ({
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">University / Institution:</span>
                 <span className="font-semibold text-slate-800 mt-1 block">
-                  {candidate.institution}
+                  {candidate.institution || 'Not provided'}
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">Academic Faculty / Field:</span>
                 <span className="font-semibold text-slate-800 mt-1 block">
-                  {candidate.discipline}
+                  {candidate.discipline || 'Not provided'}
                 </span>
               </div>
               <div>
@@ -191,27 +180,31 @@ export const AdminCandidateDossierModal = ({
             </div>
           </div>
 
-          {/* AI Career Matching Metrics */}
+          {/* Application Match Score */}
           <div className="p-4 2xl:p-6 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-3 2xl:space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="font-bold text-slate-900 flex items-center gap-1.5 2xl:gap-2 text-xs 2xl:text-base 3xl:text-lg">
-                <Sparkles className="w-4 h-4 2xl:w-5 2xl:h-5 text-blue-600" />
-                <span>AI Role Match Telemetry</span>
+                <Briefcase className="w-4 h-4 2xl:w-5 2xl:h-5 text-blue-600" />
+                <span>Average Application Match</span>
               </h4>
               <span className="text-sm 2xl:text-lg 3xl:text-xl font-extrabold text-blue-600">
-                {candidate.matchScore}% Match
+                {typeof candidate.matchScore === 'number'
+                  ? `${candidate.matchScore}%`
+                  : 'No score'}
               </span>
             </div>
 
-            <div className="w-full bg-blue-200/50 h-2.5 2xl:h-3.5 rounded-full overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-blue-600 to-cyan-500 h-full rounded-full transition-all duration-500"
-                style={{ width: `${candidate.matchScore}%` }}
-              />
-            </div>
+            {typeof candidate.matchScore === 'number' && (
+              <div className="w-full bg-blue-200/50 h-2.5 2xl:h-3.5 rounded-full overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-blue-600 to-cyan-500 h-full rounded-full transition-all duration-500"
+                  style={{ width: `${candidate.matchScore}%` }}
+                />
+              </div>
+            )}
 
             <div className="flex items-center justify-between text-[11px] 2xl:text-xs 3xl:text-sm text-slate-600">
-              <span>Target Role: <strong className="text-slate-900 font-semibold">{candidate.targetRole}</strong></span>
+              <span>Target Role: <strong className="text-slate-900 font-semibold">{candidate.targetRole || 'Not provided'}</strong></span>
               <span>Applications Submitted: <strong className="text-slate-900 font-semibold">{candidate.applicationsCount}</strong></span>
             </div>
           </div>
@@ -219,7 +212,7 @@ export const AdminCandidateDossierModal = ({
           {/* Technical & Domain Skills */}
           <div className="p-4 2xl:p-6 rounded-2xl bg-white border border-slate-200 space-y-2 2xl:space-y-3">
             <h4 className="font-bold text-slate-900 text-xs 2xl:text-base 3xl:text-lg">
-              Verified Technical Skills ({candidate.skills.length})
+              Technical & Domain Skills ({candidate.skills.length})
             </h4>
             <div className="flex flex-wrap gap-1.5 2xl:gap-2.5">
               {candidate.skills.map((skill, i) => (

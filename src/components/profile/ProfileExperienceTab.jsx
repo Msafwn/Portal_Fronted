@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Briefcase, Calendar, Trash2, Building2, Globe, Save } from 'lucide-react';
 import { useProfile } from './ProfileContext';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const ProfileExperienceTab = ({ className = '' }) => {
   const { experienceList, setExpType, setShowExpModal, handleDeleteExperience, handleSave, isSaving } = useProfile();
@@ -123,7 +124,7 @@ export const ProfileExperienceTab = ({ className = '' }) => {
             isSaving ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30'
           }`}
         >
-          <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+          {isSaving ? <CareerLoaderMark className="h-4 w-4" /> : <Save className="w-3.5 h-3.5" />}
           <span>{isSaving ? 'Saving to Database...' : 'Save Experience to Profile'}</span>
         </button>
       </div>

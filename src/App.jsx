@@ -1,27 +1,25 @@
-import React, { useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef, Suspense, lazy } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import toast from 'react-hot-toast';
 import { AppToaster } from './components/ui/Toast';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import PageLoader from './components/common/PageLoader';
 import {
   selectCurrentUser,
+  selectCurrentToken,
+  logOut,
   setCredentials,
 } from './store/slices/authSlice';
+import { apiSlice } from './store/api/apiSlice';
 import { useGetMeQuery } from './store/api/authApiSlice';
+import { connectSocket, disconnectSocket } from './services/socketService';
 
-// ============================================================================
-// LAZY-LOADED PUBLIC PAGES
-// ============================================================================
 const Landing = lazy(() => import('./pages/Landing'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Contact = lazy(() => import('./pages/Contact'));
 const NotFound = lazy(() => import('./pages/NotFound'));
-
-// ============================================================================
-// LAZY-LOADED CANDIDATE PORTAL & PAGES
-// ============================================================================
 const CandidatePortalLayout = lazy(() => import('./components/layout/CandidatePortalLayout'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const JobFeed = lazy(() => import('./pages/JobFeed'));
@@ -32,33 +30,25 @@ const Profile = lazy(() => import('./pages/Profile'));
 const CandidateSupport = lazy(() => import('./pages/CandidateSupport'));
 const CareerChat = lazy(() => import('./pages/CareerChat'));
 const InterviewPrep = lazy(() => import('./pages/InterviewPrep'));
-
-// ============================================================================
-// LAZY-LOADED EMPLOYER PORTAL & PAGES
-// ============================================================================
 const EmployerPortalLayout = lazy(() => import('./components/layout/EmployerPortalLayout'));
 const EmployerDashboard = lazy(() => import('./pages/EmployerDashboard'));
 const EmployerPostJob = lazy(() => import('./pages/EmployerPostJob'));
 const EmployerJobs = lazy(() => import('./pages/EmployerJobs'));
 const EmployerApplicants = lazy(() => import('./pages/EmployerApplicants'));
 const EmployerCompany = lazy(() => import('./pages/EmployerCompany'));
-
-// ============================================================================
-// LAZY-LOADED ADMIN PORTAL & PAGES
-// ============================================================================
 const AdminPortalLayout = lazy(() => import('./components/layout/AdminPortalLayout'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
 const AdminEmployers = lazy(() => import('./pages/AdminEmployers'));
 const AdminJobs = lazy(() => import('./pages/AdminJobs'));
 const AdminLogs = lazy(() => import('./pages/AdminLogs'));
+const AdminProfile = lazy(() => import('./pages/AdminProfile'));
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const user = useSelector(selectCurrentUser);
   const location = useLocation();
   const dispatch = useDispatch();
 
-  // Auto-authenticate using HTTP-only cookie on reload / direct URL navigation
   const { data: meData, isLoading } = useGetMeQuery(undefined, {
     skip: !!user,
   });
@@ -71,27 +61,26 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   const activeUser = user || meData?.data;
 
-  // Show security verification loader while checking credentials
   if (isLoading && !activeUser) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-3 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-semibold text-slate-300">Checking security permissions...</p>
-      </div>
-    );
+    return <PageLoader message="Checking security permissions..." />;
   }
 
-  // 1. If not logged in, strictly redirect to Login page
   if (!activeUser) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // 2. Admins have cross-portal access to inspect Candidate and Employer portals
   if (activeUser.role === 'admin' || activeUser.role === 'super_admin') {
     return children;
   }
 
-  // 3. Role-based isolation
+  if (
+    activeUser.role === 'sub_admin' &&
+    allowedRoles &&
+    !allowedRoles.includes(activeUser.role)
+  ) {
+    return <Navigate to="/admin/profile" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(activeUser.role)) {
     if (activeUser.role === 'employer') {
       return <Navigate to="/employer/dashboard" replace />;
@@ -102,11 +91,23 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
+const AdminHomeRedirect = () => {
+  const user = useSelector(selectCurrentUser);
+  return (
+    <Navigate
+      to={user?.role === 'sub_admin' ? '/admin/profile' : '/admin/dashboard'}
+      replace
+    />
+  );
+};
+
 function App() {
   const user = useSelector(selectCurrentUser);
+  const token = useSelector(selectCurrentToken);
   const dispatch = useDispatch();
-
-  // Auto-authenticate using HTTP-only cookie on initial mount across any page
+  const navigate = useNavigate();
+  const userId = user?._id || user?.id;
+  const sessionRevocationHandled = useRef(false);
   const { data: meData } = useGetMeQuery(undefined, {
     skip: !!user,
   });
@@ -117,20 +118,64 @@ function App() {
     }
   }, [meData, user, dispatch]);
 
+  useEffect(() => {
+    if (userId) {
+      sessionRevocationHandled.current = false;
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const handleSessionRevoked = (event) => {
+      if (sessionRevocationHandled.current) return;
+      sessionRevocationHandled.current = true;
+      disconnectSocket();
+      dispatch(logOut());
+      dispatch(apiSlice.util.resetApiState());
+      toast.error(
+        event.detail?.message ||
+          'Your session was revoked. Please sign in again.'
+      );
+      navigate('/login', { replace: true });
+    };
+
+    window.addEventListener('auth:session-revoked', handleSessionRevoked);
+    return () =>
+      window.removeEventListener('auth:session-revoked', handleSessionRevoked);
+  }, [dispatch, navigate]);
+
+  useEffect(() => {
+    if (!userId) {
+      disconnectSocket();
+      return undefined;
+    }
+
+    const socket = connectSocket(
+      { _id: userId, role: user?.role },
+      token
+    );
+    const handleSessionRevoked = (detail) => {
+      window.dispatchEvent(
+        new CustomEvent('auth:session-revoked', { detail })
+      );
+    };
+    socket.on('auth:revoked', handleSessionRevoked);
+
+    return () => {
+      socket.off('auth:revoked', handleSessionRevoked);
+    };
+  }, [userId, user?.role, token]);
+
   return (
     <ErrorBoundary>
       <AppToaster />
-
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* Public Pages */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/public-contact" element={<Contact />} />
 
-          {/* Candidate Portal Routes */}
           <Route
             element={
               <ProtectedRoute allowedRoles={['student', 'fresh_graduate', 'professional', 'experienced']}>
@@ -150,7 +195,6 @@ function App() {
             <Route path="/support" element={<CandidateSupport />} />
           </Route>
 
-          {/* Employer Portal Routes */}
           <Route
             element={
               <ProtectedRoute allowedRoles={['employer']}>
@@ -167,20 +211,55 @@ function App() {
             <Route path="/employer/profile" element={<Navigate to="/employer/company" replace />} />
           </Route>
 
-          {/* Admin Portal Routes */}
           <Route
             element={
-              <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+              <ProtectedRoute allowedRoles={['admin', 'super_admin', 'sub_admin']}>
                 <AdminPortalLayout />
               </ProtectedRoute>
             }
           >
-            <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/employers" element={<AdminEmployers />} />
-            <Route path="/admin/jobs" element={<AdminJobs />} />
-            <Route path="/admin/logs" element={<AdminLogs />} />
+            <Route path="/admin" element={<AdminHomeRedirect />} />
+            <Route
+              path="/admin/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                  <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/employers"
+              element={
+                <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                  <AdminEmployers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/jobs"
+              element={
+                <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                  <AdminJobs />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/logs"
+              element={
+                <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                  <AdminLogs />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/admin/profile" element={<AdminProfile />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

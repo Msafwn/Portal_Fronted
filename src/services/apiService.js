@@ -2,7 +2,7 @@ import {
   axiosPublic,
   axiosPrivate,
   pythonApiClient,
-  webhookClient,
+  serializeQueryParams,
   setAccessToken,
   uploadFile,
   TIMEOUTS,
@@ -14,7 +14,6 @@ import {
  * Connects Frontend with:
  * 1. Express / MongoDB Backend (/api) via axiosPublic & axiosPrivate
  * 2. FastAPI Python NLP & ATS Microservice (/api/evaluate-resume-*)
- * 3. n8n Autonomous Workflow Webhook (/webhook)
  * ============================================================================
  */
 
@@ -139,6 +138,31 @@ export const applicationApi = {
   },
 };
 
+export const chatApi = {
+  getSessions: async () => {
+    const response = await axiosPrivate.get('/chat/sessions');
+    return response.data?.data;
+  },
+
+  sendMessage: async (sessionId, message) => {
+    const response = await axiosPrivate.post('/chat/message', {
+      sessionId,
+      message,
+    });
+    return response.data?.data;
+  },
+
+  saveSession: async (session) => {
+    const response = await axiosPrivate.post('/chat/save', session);
+    return response.data?.data;
+  },
+
+  deleteSession: async (sessionId) => {
+    const response = await axiosPrivate.delete(`/chat/session/${sessionId}`);
+    return response.data?.data;
+  },
+};
+
 // ----------------------------------------------------------------------------
 // 4. Skills Taxonomy APIs (Public)
 // ----------------------------------------------------------------------------
@@ -193,6 +217,7 @@ export default {
   auth: authApi,
   jobs: jobApi,
   applications: applicationApi,
+  chat: chatApi,
   skills: skillApi,
   pythonAi: pythonAiApi,
   axiosPublic,

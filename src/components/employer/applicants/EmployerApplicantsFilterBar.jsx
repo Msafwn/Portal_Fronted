@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search, Briefcase, X, ArrowUpDown } from 'lucide-react';
 
 export const EmployerApplicantsFilterBar = ({
@@ -99,7 +98,7 @@ export const EmployerApplicantsFilterBar = ({
             onChange={(e) => setSortBy(e.target.value)}
             className="w-full pl-8 2xl:pl-10 pr-8 2xl:pr-10 py-2.5 2xl:py-3.5 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50/50 text-xs sm:text-sm 2xl:text-base 3xl:text-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer font-medium"
           >
-            <option value="match_desc">⭐ Highest AI Match %</option>
+            <option value="match_desc">Highest Profile Skill Match %</option>
             <option value="newest">🕒 Newest Application</option>
             <option value="name_asc">🔤 Name (A - Z)</option>
           </select>
@@ -111,7 +110,7 @@ export const EmployerApplicantsFilterBar = ({
         </div>
       </div>
 
-      {/* Filter Rows: Status & AI Match Score */}
+      {/* Filter Rows: Status & Profile Skill Match Score */}
       <div className="pt-3 2xl:pt-4 border-t border-slate-100 space-y-3 2xl:space-y-4">
         {/* Row 1: Status Pills + Reset CTA */}
         <div className="flex flex-wrap items-center justify-between gap-2 2xl:gap-3">
@@ -149,7 +148,7 @@ export const EmployerApplicantsFilterBar = ({
           )}
         </div>
 
-        {/* Row 2: AI Score Threshold Chips */}
+        {/* Row 2: Profile Skill Match Threshold Chips */}
         <div className="flex items-center gap-1.5 2xl:gap-2 flex-wrap pt-2 2xl:pt-3 border-t border-slate-50">
           <span className="text-xs 2xl:text-sm 3xl:text-base font-bold text-slate-500 uppercase tracking-wider mr-1">
             Match:

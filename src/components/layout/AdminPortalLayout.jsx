@@ -33,14 +33,14 @@ const AdminPortalShell = () => {
         <AdminTopBar />
 
         {/* Dynamic Admin Page Outlet - Unconstrained for 4K / Ultra-wide */}
-        <main className="flex-1 p-4 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 3xl:p-12 4k:p-16 max-w-7xl 2xl:max-w-[2000px] 3xl:max-w-[2400px] 4k:max-w-[2800px] w-full mx-auto space-y-6 2xl:space-y-8 3xl:space-y-10 flex flex-col justify-between min-h-[calc(100vh-8rem)]">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 3xl:p-12 4k:p-16 max-w-7xl 2xl:max-w-[2000px] 3xl:max-w-[2400px] 4k:max-w-[2800px] w-full mx-auto space-y-6 2xl:space-y-8 3xl:space-y-10">
           <Outlet />
         </main>
 
         {/* Portal Footer */}
         <footer className="mt-auto bg-white border-t border-slate-200/80 py-4 2xl:py-6 px-6 2xl:px-10 text-center text-xs 2xl:text-sm 3xl:text-base text-slate-500">
           <div className="w-full px-2 sm:px-4 2xl:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p>© 2026 Smart Career Role Match AI System — Super Admin Console.</p>
+            <p>© 2026 Smart Career Role Match AI System — Admin Console.</p>
             <div className="flex items-center gap-4 text-[11px] 2xl:text-xs 3xl:text-sm">
               <Link to="/contact" className="hover:text-blue-600 transition-colors">
                 Support Desk

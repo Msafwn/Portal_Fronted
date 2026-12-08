@@ -22,9 +22,9 @@ const InterviewFeedbackCard = ({
   const strokeDashoffset = 251.2 - (251.2 * scorePercentage) / 100;
 
   return (
-    <div className="bg-gradient-to-br from-slate-900 to-[#071536] text-white rounded-3xl border border-blue-500/30 p-6 sm:p-7 shadow-xl shadow-blue-950/30 space-y-6 animate-fade-in">
+    <div className="bg-white text-slate-900 rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6 animate-fade-in">
       {/* Top Banner: Score Gauge + Verdict */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 pb-5 border-b border-white/10">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 pb-5 border-b border-slate-200">
         <div className="flex items-center gap-4">
           {/* Radial Circular Score Gauge */}
           <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
@@ -33,7 +33,7 @@ const InterviewFeedbackCard = ({
                 cx="32"
                 cy="32"
                 r="28"
-                className="stroke-white/10"
+                className="stroke-slate-200"
                 strokeWidth="5"
                 fill="transparent"
               />
@@ -51,21 +51,21 @@ const InterviewFeedbackCard = ({
               />
             </svg>
             <div className="absolute flex flex-col items-center">
-              <span className="text-base font-extrabold leading-none text-white">{score}</span>
-              <span className="text-[9px] text-blue-200/60 leading-none">/10</span>
+              <span className="text-base font-extrabold leading-none text-slate-900">{score}</span>
+              <span className="text-[9px] text-slate-500 leading-none">/10</span>
             </div>
           </div>
 
           <div>
             <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeColor || 'bg-blue-500/20 text-blue-300'}`}>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeColor || 'bg-blue-50 text-blue-700 border-blue-200'}`}>
                 {verdict}
               </span>
-              <span className="text-xs text-blue-300/70 font-semibold flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-cyan-300" /> AI Graded
+              <span className="text-xs text-blue-700 font-semibold flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-cyan-600" /> AI Graded
               </span>
             </div>
-            <h3 className="text-base font-bold text-white mt-1">
+            <h3 className="text-base font-bold text-slate-900 mt-1">
               Performance Feedback on this Question
             </h3>
           </div>
@@ -98,15 +98,15 @@ const InterviewFeedbackCard = ({
       {/* Strengths & Improvements Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Strengths */}
-        <div className="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 space-y-2.5">
-          <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+          <h4 className="text-xs font-bold text-emerald-800 flex items-center gap-1.5 uppercase tracking-wider">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             What You Did Well
           </h4>
-          <ul className="space-y-1.5 text-xs text-emerald-100/90">
+          <ul className="space-y-1.5 text-xs text-emerald-900">
             {strengths.map((str, idx) => (
               <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                <span className="text-emerald-400 text-sm leading-none mt-0.5">•</span>
+                <span className="text-emerald-600 text-sm leading-none mt-0.5">•</span>
                 <span>{str}</span>
               </li>
             ))}
@@ -114,15 +114,15 @@ const InterviewFeedbackCard = ({
         </div>
 
         {/* Improvements */}
-        <div className="p-4 rounded-2xl bg-amber-950/30 border border-amber-500/30 space-y-2.5">
-          <h4 className="text-xs font-bold text-amber-300 flex items-center gap-1.5 uppercase tracking-wider">
-            <AlertCircle className="w-4 h-4 text-amber-400" />
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+          <h4 className="text-xs font-bold text-amber-800 flex items-center gap-1.5 uppercase tracking-wider">
+            <AlertCircle className="w-4 h-4 text-amber-600" />
             Areas to Strengthen
           </h4>
-          <ul className="space-y-1.5 text-xs text-amber-100/90">
+          <ul className="space-y-1.5 text-xs text-amber-900">
             {improvements.map((imp, idx) => (
               <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                <span className="text-amber-400 text-sm leading-none mt-0.5">•</span>
+                <span className="text-amber-600 text-sm leading-none mt-0.5">•</span>
                 <span>{imp}</span>
               </li>
             ))}

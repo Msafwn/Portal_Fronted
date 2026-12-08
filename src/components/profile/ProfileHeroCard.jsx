@@ -1,5 +1,4 @@
-import React from 'react';
-import { Camera, Sparkles, Mail, Phone, MapPin, Globe, Link2 } from 'lucide-react';
+import { Camera, Sparkles, Mail, Phone, MapPin, UserRound } from 'lucide-react';
 import { useProfile } from './ProfileContext';
 
 export const ProfileHeroCard = ({ className = '' }) => {
@@ -9,21 +8,37 @@ export const ProfileHeroCard = ({ className = '' }) => {
     headline,
     phone,
     location,
-    github,
-    linkedin,
-    portfolio,
     handlePhotoUpload,
+    isUploadingAvatar,
   } = useProfile();
+  const avatarSource = currentAvatar || profile.avatar;
+  const coverImage = profile.coverImage;
+  const avatarClass =
+    'w-28 h-28 sm:w-32 sm:h-32 2xl:w-44 2xl:h-44 3xl:w-52 3xl:h-52 rounded-3xl object-cover border-4 2xl:border-6 border-white shadow-xl';
 
   return (
     <div className={`bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden ${className}`}>
-      {/* Cover Gradient Strip */}
-      <div className="h-32 sm:h-40 2xl:h-52 3xl:h-64 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 relative">
-        <div className="absolute top-0 right-0 w-96 h-full bg-blue-500/10 blur-2xl" />
+      {/* Cover Photo or Placeholder */}
+      <div className="h-32 sm:h-40 2xl:h-52 3xl:h-64 bg-slate-50 relative overflow-hidden border-b border-slate-200">
+        {coverImage ? (
+          <img
+            src={coverImage}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        ) : (
+          <div
+            role="img"
+            aria-label="Default cover photo"
+            className="absolute inset-0 flex items-center justify-center bg-white"
+          >
+            <UserRound className="w-12 h-12 2xl:w-16 2xl:h-16 text-slate-300" />
+          </div>
+        )}
         <div className="absolute top-4 2xl:top-6 right-4 2xl:right-6 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 2xl:gap-2 px-3 2xl:px-4 py-1 2xl:py-1.5 rounded-full text-xs 2xl:text-base font-bold bg-white/10 text-cyan-300 border border-white/20 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-cyan-300" />
-            <span>{profile.department || 'Computer Science'} Portal</span>
+          <span className="inline-flex items-center gap-1.5 2xl:gap-2 px-3 2xl:px-4 py-1 2xl:py-1.5 rounded-full text-xs 2xl:text-base font-bold bg-white/90 text-slate-700 border border-slate-200 backdrop-blur-md shadow-sm">
+            <Sparkles className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-blue-600" />
+            <span>{profile.department || 'Candidate'} Portal</span>
           </span>
         </div>
       </div>
@@ -33,20 +48,17 @@ export const ProfileHeroCard = ({ className = '' }) => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 2xl:gap-8 -mt-16 sm:-mt-20 2xl:-mt-28 3xl:-mt-32 mb-4 2xl:mb-6">
           {/* Avatar with Camera Overlay & Verification Badge */}
           <div className="relative group shrink-0">
-            <img loading="lazy" decoding="async"
-              src={
-                currentAvatar ||
-                profile.avatar ||
-                `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  profile.name || 'Candidate'
-                )}&background=1e3a8a&color=fff&bold=true&size=256`
-              }
-              alt={profile.name}
-              className="w-28 h-28 sm:w-32 sm:h-32 2xl:w-44 2xl:h-44 3xl:w-52 3xl:h-52 rounded-3xl object-cover border-4 2xl:border-6 border-white shadow-xl bg-slate-100"
-            />
-            {/* Online indicator */}
-            <span className="absolute bottom-1 right-1 w-5 h-5 2xl:w-7 2xl:h-7 rounded-full bg-emerald-500 border-2 2xl:border-3 border-white shadow-xs" />
-
+            {avatarSource ? (
+              <img src={avatarSource} alt={profile.name} className={`${avatarClass} bg-slate-100`} />
+            ) : (
+              <div
+                role="img"
+                aria-label="Default profile photo"
+                className={`${avatarClass} bg-white text-slate-400 flex items-center justify-center`}
+              >
+                <UserRound className="w-12 h-12 2xl:w-16 2xl:h-16" />
+              </div>
+            )}
             {/* Upload photo trigger */}
             <label
               htmlFor="avatar-upload"
@@ -60,94 +72,39 @@ export const ProfileHeroCard = ({ className = '' }) => {
                 type="file"
                 accept="image/*"
                 onChange={handlePhotoUpload}
+                disabled={isUploadingAvatar}
                 className="hidden"
               />
             </label>
           </div>
         </div>
 
-        {/* Candidate Name, Title */}
+        {/* Candidate Name and Title */}
         <div className="space-y-1 2xl:space-y-2">
-          <div className="flex items-center gap-2 2xl:gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl 2xl:text-4xl 3xl:text-5xl font-black text-slate-900">
-              {profile.name}
-            </h1>
+          <h1 className="text-2xl sm:text-3xl 2xl:text-4xl 3xl:text-5xl font-black text-slate-900">
+            {profile.name}
+          </h1>
+
+          <p className="text-sm 2xl:text-lg 3xl:text-xl font-semibold text-slate-700">
+            {headline}
+          </p>
+
+          <div className="flex items-center gap-4 2xl:gap-6 text-xs 2xl:text-base 3xl:text-lg text-slate-500 flex-wrap pt-1 2xl:pt-2">
+            <span className="flex items-center gap-1.5 2xl:gap-2">
+              <Mail className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
+              {profile.email}
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1.5 2xl:gap-2">
+              <Phone className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
+              {phone}
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1.5 2xl:gap-2">
+              <MapPin className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
+              {location}
+            </span>
           </div>
-
-          {headline && (
-            <p className="text-sm 2xl:text-lg 3xl:text-xl font-semibold text-slate-700">
-              {headline}
-            </p>
-          )}
-
-          <div className="flex items-center gap-3 2xl:gap-6 text-xs 2xl:text-base 3xl:text-lg text-slate-500 flex-wrap pt-1 2xl:pt-2">
-            {profile.email && (
-              <span className="flex items-center gap-1.5 2xl:gap-2">
-                <Mail className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
-                {profile.email}
-              </span>
-            )}
-            {phone && (
-              <>
-                <span>•</span>
-                <span className="flex items-center gap-1.5 2xl:gap-2">
-                  <Phone className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
-                  {phone}
-                </span>
-              </>
-            )}
-            {location && (
-              <>
-                <span>•</span>
-                <span className="flex items-center gap-1.5 2xl:gap-2">
-                  <MapPin className="w-3.5 h-3.5 2xl:w-5 2xl:h-5 text-slate-400" />
-                  {location}
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* Connected Social & Portfolio Quick Badges */}
-          {(github || linkedin || portfolio) && (
-            <div className="flex items-center gap-2 pt-1 flex-wrap">
-              {github && (
-                <a
-                  href={github.startsWith('http') ? github : `https://${github}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
-                  title="View GitHub Repository"
-                >
-                  <Globe className="w-3.5 h-3.5 text-slate-600" />
-                  <span>GitHub</span>
-                </a>
-              )}
-              {linkedin && (
-                <a
-                  href={linkedin.startsWith('http') ? linkedin : `https://${linkedin}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors border border-blue-200/80 cursor-pointer"
-                  title="View LinkedIn Profile"
-                >
-                  <Link2 className="w-3.5 h-3.5 text-blue-600" />
-                  <span>LinkedIn</span>
-                </a>
-              )}
-              {portfolio && (
-                <a
-                  href={portfolio.startsWith('http') ? portfolio : `https://${portfolio}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition-colors border border-emerald-200/80 cursor-pointer"
-                  title="View Portfolio Website"
-                >
-                  <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Portfolio</span>
-                </a>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>

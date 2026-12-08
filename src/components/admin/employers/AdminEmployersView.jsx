@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 import { AdminEmployersHeader } from './AdminEmployersHeader';
-import { AdminEmployersKpiCards } from './AdminEmployersKpiCards';
 import { AdminEmployersFilters } from './AdminEmployersFilters';
 import { AdminEmployersTable } from './AdminEmployersTable';
 import { AdminEmployerDossierModal } from './AdminEmployerDossierModal';
@@ -95,10 +94,8 @@ export const AdminEmployersView = () => {
 
   const handleRefresh = async () => {
     try {
-      if (refreshEmployers) {
-        await refreshEmployers();
-      }
-      toast.success('Corporate verification records re-synchronized! 🔄');
+      if (!refreshEmployers || !(await refreshEmployers())) return;
+      toast.success('Corporate verification records refreshed.');
     } catch {
       toast.error('Could not refresh corporate registry');
     }
@@ -113,10 +110,7 @@ export const AdminEmployersView = () => {
         onRefresh={handleRefresh}
       />
 
-      {/* 2. Key Metrics Cards */}
-      <AdminEmployersKpiCards employers={employers} />
-
-      {/* 3. Filters & Search Control */}
+      {/* 2. Filters & Search Control */}
       <AdminEmployersFilters
         search={search}
         setSearch={setSearch}
@@ -129,7 +123,7 @@ export const AdminEmployersView = () => {
         onReset={handleResetFilters}
       />
 
-      {/* 4. Interactive Verification Table */}
+      {/* 3. Interactive Verification Table */}
       <AdminEmployersTable
         employers={filteredEmployers}
         onViewDossier={(emp) => setDossierEmployer(emp)}
@@ -140,7 +134,7 @@ export const AdminEmployersView = () => {
         onResetFilters={handleResetFilters}
       />
 
-      {/* 5. Detailed Company Verification Dossier Modal */}
+      {/* 4. Detailed Company Verification Dossier Modal */}
       <AdminEmployerDossierModal
         employer={dossierEmployer}
         isOpen={Boolean(dossierEmployer)}

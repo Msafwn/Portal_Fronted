@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink, Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -7,17 +7,14 @@ import {
   Zap,
   Send,
   User,
-  TrendingUp,
   Headphones,
   Home,
   LogOut,
-  Building2,
   Menu,
   X,
   Search,
   Bell,
   ChevronDown,
-  Check,
   Bot,
   Sparkles,
   GraduationCap,
@@ -33,12 +30,9 @@ import {
   useCandidatePortal,
 } from '../../context/CandidatePortalContext';
 import { CareerChatProvider } from '../../context/CareerChatContext';
-const FloatingCareerChatWidget = lazy(() =>
-  import('../chatbot').then((m) => ({ default: m.FloatingCareerChatWidget }))
-);
+import { FloatingCareerChatWidget } from '../chatbot';
 import { axiosPrivate } from '../../services/apiClient';
 import toast from 'react-hot-toast';
-import { connectSocket } from '../../services/socketService';
 
 // Inner Layout Shell
 const CandidatePortalShell = () => {
@@ -48,9 +42,7 @@ const CandidatePortalShell = () => {
 
   const {
     profile,
-    stats,
     activePersonaKey,
-    handleSelectPersona,
     sidebarOpen,
     setSidebarOpen,
     searchQuery,
@@ -60,174 +52,94 @@ const CandidatePortalShell = () => {
     onLogout,
   } = useCandidatePortal();
 
-  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
-  // Live Database Notifications
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await axiosPrivate.get('/notifications');
-      const data = response.data?.data;
-      if (data) {
-        setNotifications(data.notifications || []);
-        setUnreadCount(data.unreadCount || 0);
-      }
-    } catch {
-      // offline or silent
-    }
-  };
+  const unreadCount = notifications.filter((item) => !item.read).length;
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 45000); // 45s background sync
+    let active = true;
+    if (!profile?._id) return undefined;
 
-    // Connect WebSocket Real-time Notifications
-    let socketInstance = null;
-    if (profile?._id || profile?.id) {
-      socketInstance = connectSocket(profile);
-
-      const handleLiveNotification = (newNotif) => {
-        setNotifications((prev) => [newNotif, ...prev]);
-        setUnreadCount((prev) => prev + 1);
-
-        // Instant notification toast with actionable click
-        toast(
-          (t) => (
-            <div
-              onClick={() => {
-                if (newNotif.link) {
-                  navigate(newNotif.link);
-                }
-                toast.dismiss(t.id);
-              }}
-              className="cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-base">🔔</span>
-                <p className="font-bold text-sm text-slate-900">{newNotif.title || 'New Notification'}</p>
-              </div>
-              <p className="text-xs text-slate-600 mt-1 pl-6">{newNotif.message}</p>
-            </div>
-          ),
-          {
-            duration: 6000,
-            position: 'top-right',
-            style: {
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-              borderRadius: '16px',
-              padding: '12px 16px',
-            },
-          }
-        );
-      };
-
-      socketInstance.on('notification:new', handleLiveNotification);
-
-      return () => {
-        clearInterval(interval);
-        if (socketInstance) {
-          socketInstance.off('notification:new', handleLiveNotification);
+    axiosPrivate.get('/notifications')
+      .then((response) => {
+        if (!active) return;
+        const records = response.data?.data?.notifications;
+        setNotifications(Array.isArray(records) ? records : []);
+      })
+      .catch((error) => {
+        if (active) {
+          toast.error(error.response?.data?.message || 'Could not load notifications.');
         }
-      };
-    }
+      });
 
-    return () => clearInterval(interval);
-  }, [profile?._id, profile?.id, navigate]);
+    return () => {
+      active = false;
+    };
+  }, [profile?._id]);
 
   const handleMarkAsRead = async (id, link) => {
-    try {
-      await axiosPrivate.put(`/notifications/${id}/read`);
-      setNotifications((prev) =>
-        prev.map((n) => (n._id === id ? { ...n, read: true } : n))
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-      if (link) {
-        setNotifDropdownOpen(false);
-        navigate(link);
+    const notification = notifications.find((item) => item._id === id);
+    if (notification && !notification.read) {
+      try {
+        await axiosPrivate.put(`/notifications/${id}/read`);
+        setNotifications((prev) =>
+          prev.map((item) => (item._id === id ? { ...item, read: true } : item))
+        );
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Could not update notification.');
+        return;
       }
-    } catch (e) {
-      console.warn('Failed to mark notification as read:', e);
+    }
+    if (link) {
+      setNotifDropdownOpen(false);
+      navigate(link);
     }
   };
 
   const handleMarkAllAsRead = async () => {
     try {
       await axiosPrivate.put('/notifications/mark-all-read');
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      setUnreadCount(0);
-    } catch (e) {
-      console.warn('Failed to mark all as read:', e);
+      setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update notifications.');
     }
   };
 
-  const currentPersona = personaOptions?.find((p) => p.key === activePersonaKey) || personaOptions?.[0] || {
-    icon: '💻',
-    label: 'IT / Software',
-    short: 'IT',
-  };
-  const getDepartmentBadge = (deptStr) => {
-    const lower = (deptStr || '').toLowerCase();
-    if (lower.includes('med') || lower.includes('health') || lower.includes('pharm')) {
-      return { icon: '🩺', label: 'Medical & Healthcare' };
-    }
-    if (lower.includes('eng') || lower.includes('civil') || lower.includes('mech')) {
-      return { icon: '🏗️', label: 'Engineering' };
-    }
-    if (lower.includes('bus') || lower.includes('fin') || lower.includes('bank') || lower.includes('acc')) {
-      return { icon: '📊', label: 'Business & Finance' };
-    }
-    return { icon: '💻', label: 'IT / Software' };
-  };
-
-  const userDept = getDepartmentBadge(profile?.department);
-
-
+  const currentPersona =
+    personaOptions?.find((p) => p.key === (userPrimaryPersonaKey || activePersonaKey)) ||
+    null;
   const navLinks = [
     {
       to: '/dashboard',
       label: 'Dashboard',
       icon: LayoutDashboard,
-      badge: null,
     },
     {
       to: '/career-chat',
       label: 'AI Career Advisor',
       icon: Bot,
-      badge: 'AI Chat',
-      badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
     },
     {
       to: '/interview-prep',
       label: 'AI Interview Prep',
       icon: GraduationCap,
-      badge: 'Prep',
-      badgeColor: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
     },
     {
       to: '/jobs',
       label: 'Job Feed & Filters',
       icon: Briefcase,
-      badge: 'Feed',
     },
     {
       to: '/matches',
       label: 'AI Role Matches',
       icon: Zap,
-      badge: stats.totalRecommended > 0 ? stats.totalRecommended : 'Matches',
-      badgeColor: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30',
     },
     {
       to: '/applications',
       label: 'My Applications',
       icon: Send,
-      badge: stats.activeApplications > 0 ? stats.activeApplications : null,
-      badgeColor: 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
     },
     {
       to: '/profile',
@@ -255,7 +167,7 @@ const CandidatePortalShell = () => {
             onClick={() => isDrawer && setSidebarOpen(false)}
           >
             <div className="w-8 h-8 shrink-0 flex items-center justify-center">
-              <img loading="lazy" decoding="async"
+              <img
                 src="/logo.png"
                 alt="Smart Career AI Logo"
                 className="w-8 h-8 rounded-lg object-contain group-hover:scale-105 transition-transform"
@@ -316,7 +228,7 @@ const CandidatePortalShell = () => {
                       !isDrawer && !isChatPage ? 'justify-center lg:justify-start' : isChatPage ? 'justify-center' : 'justify-start'
                     } ${
                       isActive
-                        ? 'bg-gradient-to-r from-white/[0.22] via-blue-400/[0.18] to-white/[0.08] backdrop-blur-md text-white font-bold border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_8px_20px_-4px_rgba(30,58,138,0.5),0_2px_6px_rgba(0,0,0,0.2)]'
+                      ? 'bg-white/[0.08] backdrop-blur-xs text-white font-bold'
                         : 'text-blue-100/75 hover:bg-white/[0.08] hover:text-white hover:backdrop-blur-xs'
                     }`
                   }
@@ -325,9 +237,6 @@ const CandidatePortalShell = () => {
                     <>
                       {isActive && (
                         <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-gradient-to-b from-cyan-300 to-blue-400 shadow-[0_0_12px_rgba(56,189,248,0.9)]" />
-                      )}
-                      {isActive && (
-                        <span className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-gradient-to-br from-white/20 to-transparent pointer-events-none blur-sm" />
                       )}
                       <div className="w-6 h-6 shrink-0 flex items-center justify-center relative z-10">
                         <Icon
@@ -350,17 +259,6 @@ const CandidatePortalShell = () => {
                         <span className={`truncate min-w-0 flex-1 mr-2 ${isActive ? 'text-white drop-shadow-xs font-bold' : ''}`}>
                           {item.label}
                         </span>
-                        {item.badge && (
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap leading-tight ${
-                              isActive
-                                ? 'bg-white/20 text-cyan-200 border border-white/30 backdrop-blur-sm shadow-xs'
-                                : item.badgeColor || 'bg-blue-900/80 text-blue-200 border border-blue-700/60'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
                       </div>
                     </>
                   )}
@@ -390,7 +288,7 @@ const CandidatePortalShell = () => {
                   !isDrawer && !isChatPage ? 'justify-center lg:justify-start' : isChatPage ? 'justify-center' : 'justify-start'
                 } ${
                   isActive
-                    ? 'bg-gradient-to-r from-white/[0.22] via-blue-400/[0.18] to-white/[0.08] backdrop-blur-md text-white font-bold border border-white/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]'
+                  ? 'bg-[#142c63] text-white font-bold'
                     : 'text-blue-200/80 hover:bg-[#142c63] hover:text-white'
                 }`
               }
@@ -417,9 +315,6 @@ const CandidatePortalShell = () => {
                     } relative z-10 whitespace-nowrap overflow-hidden`}
                   >
                     <span className="truncate min-w-0 flex-1 mr-2">Contact Support</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold shrink-0 whitespace-nowrap leading-tight">
-                      24/7
-                    </span>
                   </div>
                 </>
               )}
@@ -547,14 +442,20 @@ const CandidatePortalShell = () => {
             </div>
 
             <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-2.5">
-              {/* Logged-in User's Department Badge (No Dropdown Popup) */}
+              {/* Registered Department Badge (Display only, locked to user's registered discipline) */}
               <div
-                className="flex items-center gap-1.5 xs:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100/90 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs"
-                title={`Your Department: ${profile?.department || currentPersona.label}`}
+                className="flex items-center gap-1.5 xs:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100/90 text-xs font-semibold text-slate-700 border border-slate-200/90 shadow-2xs select-none"
+                title={
+                  currentPersona
+                    ? `Registered Field: ${currentPersona.label}`
+                    : 'Department is not set'
+                }
               >
-                <span className="text-sm leading-none">{currentPersona.icon}</span>
-                <span className="inline-block font-bold text-slate-800 max-w-[160px] truncate">
-                  {profile?.department || currentPersona.label}
+                {currentPersona?.icon && (
+                  <span className="text-sm leading-none">{currentPersona.icon}</span>
+                )}
+                <span className="inline-block font-bold text-slate-800 max-w-[140px] truncate">
+                  {currentPersona?.label || 'Department not set'}
                 </span>
               </div>
 
@@ -658,7 +559,7 @@ const CandidatePortalShell = () => {
                 >
                   <div className="relative">
                     {profile.avatar && profile.avatar.trim() !== '' && !profile.avatar.includes('unsplash') ? (
-                      <img loading="lazy" decoding="async"
+                      <img
                         src={profile.avatar}
                         alt={profile.name}
                         className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border-2 border-white shadow-2xs group-hover:scale-105 transition-transform"
@@ -819,34 +720,36 @@ export const CandidatePortalLayout = () => {
   const user =
     candidateProfileData?.data?.profile ||
     reduxUser ||
-    meData?.data || {
-      name: '',
-      headline: '',
-      role: 'student',
-      department: '',
-      email: '',
-      skills: [],
-    };
+    meData?.data ||
+    null;
 
   const liveStats = candidateProfileData?.data?.stats;
 
   const handleLogout = async () => {
+    let logoutError;
     try {
       await logoutUser().unwrap();
-    } catch {
-    } finally {
-      dispatch(logOut());
-      navigate('/login');
+    } catch (error) {
+      logoutError = error;
     }
+
+    dispatch(logOut());
+    if (logoutError) {
+      toast.error(
+        logoutError?.data?.message ||
+          'Could not confirm server logout. Please check your connection.'
+      );
+    } else {
+      toast.success('Logged out successfully.');
+    }
+    navigate('/login');
   };
 
   return (
     <CandidatePortalProvider initialUser={user} initialStats={liveStats} onLogout={handleLogout}>
       <CareerChatProvider>
         <CandidatePortalShell />
-        <Suspense fallback={null}>
-          <FloatingCareerChatWidget />
-        </Suspense>
+        <FloatingCareerChatWidget />
       </CareerChatProvider>
     </CandidatePortalProvider>
   );

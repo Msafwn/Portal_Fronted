@@ -36,58 +36,69 @@ export const useUserPortal = () => {
   }
 
   const role = user.role || 'candidate';
-  let portalPath = '/dashboard';
-  let portalName = 'Candidate Portal';
-  let PortalIcon = GraduationCap;
-  let portalLabel = 'Go to Candidate Portal';
-  let roleBadge = 'Candidate';
-  let secondaryPath = '/jobs';
-  let secondaryLabel = 'Explore Role Matches';
+  if (role === 'sub_admin') {
+    return {
+      isAuthenticated: true,
+      user,
+      portalPath: '/admin/profile',
+      portalName: 'Admin Portal',
+      PortalIcon: ShieldCheck,
+      primaryLabel: 'Go to Portal',
+      portalLabel: 'Go to Admin Profile',
+      roleBadge: 'Sub-admin',
+      secondaryPath: '/admin/profile',
+      secondaryLabel: 'Admin Profile',
+    };
+  }
 
   if (role === 'admin' || role === 'super_admin') {
-    portalPath = '/admin/dashboard';
-    portalName = 'Admin Portal';
-    PortalIcon = ShieldCheck;
-    portalLabel = 'Go to Admin Console';
-    roleBadge = 'Admin';
-    secondaryPath = '/admin/logs';
-    secondaryLabel = 'Audit & Security Logs';
-  } else if (role === 'employer') {
-    portalPath = '/employer/dashboard';
-    portalName = 'Employer Portal';
-    PortalIcon = Building2;
-    portalLabel = 'Go to Employer Portal';
-    roleBadge = 'Employer';
-    secondaryPath = '/employer/jobs';
-    secondaryLabel = 'Manage Job Vacancies';
-  } else {
-    portalPath = '/dashboard';
-    portalName = 'Candidate Portal';
-    PortalIcon = GraduationCap;
-    portalLabel = 'Go to Candidate Portal';
-    roleBadge =
-      role === 'student'
-        ? 'Student'
-        : role === 'fresh_graduate'
-        ? 'Fresh Graduate'
-        : role === 'professional'
-        ? 'Professional'
-        : 'Candidate';
-    secondaryPath = '/jobs';
-    secondaryLabel = 'Explore Role Matches';
+    return {
+      isAuthenticated: true,
+      user,
+      portalPath: '/admin/dashboard',
+      portalName: 'Admin Portal',
+      PortalIcon: ShieldCheck,
+      primaryLabel: 'Go to Portal',
+      portalLabel: 'Go to Admin Console',
+      roleBadge: 'Admin',
+      secondaryPath: '/admin/logs',
+      secondaryLabel: 'Audit & Security Logs',
+    };
+  }
+
+  if (role === 'employer') {
+    return {
+      isAuthenticated: true,
+      user,
+      portalPath: '/employer/dashboard',
+      portalName: 'Employer Portal',
+      PortalIcon: Building2,
+      primaryLabel: 'Go to Portal',
+      portalLabel: 'Go to Employer Portal',
+      roleBadge: 'Employer',
+      secondaryPath: '/employer/jobs',
+      secondaryLabel: 'Manage Job Vacancies',
+    };
   }
 
   return {
     isAuthenticated: true,
     user,
-    portalPath,
-    portalName,
-    PortalIcon,
+    portalPath: '/dashboard',
+    portalName: 'Candidate Portal',
+    PortalIcon: GraduationCap,
     primaryLabel: 'Go to Portal',
-    portalLabel,
-    roleBadge,
-    secondaryPath,
-    secondaryLabel,
+    portalLabel: 'Go to Candidate Portal',
+    roleBadge:
+      role === 'student'
+        ? 'Student'
+        : role === 'fresh_graduate'
+          ? 'Fresh Graduate'
+          : role === 'professional'
+            ? 'Professional'
+            : 'Candidate',
+    secondaryPath: '/jobs',
+    secondaryLabel: 'Explore Role Matches',
   };
 };
 

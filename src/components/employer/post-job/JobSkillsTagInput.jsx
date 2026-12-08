@@ -134,7 +134,6 @@ export const JobSkillsTagInput = ({
   experienceRequired,
   onChangeExperience,
   department = '',
-  targetRole = 'fresh_graduate',
 }) => {
   const [skillInput, setSkillInput] = useState('');
 
@@ -147,7 +146,7 @@ export const JobSkillsTagInput = ({
         return cat.id;
       }
     }
-    return 'cs';
+    return 'core';
   };
 
   const [activeCategory, setActiveCategory] = useState(() => getMatchingCategoryId(department));
@@ -210,10 +209,12 @@ export const JobSkillsTagInput = ({
           <span className="text-rose-500">*</span>
         </label>
         <select
+          required
           value={experienceRequired}
           onChange={(e) => onChangeExperience(e.target.value)}
           className="w-full px-3.5 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer"
         >
+          <option value="">Select minimum experience</option>
           <option value="0">0 Years (Fresh Graduate / Student / Internship)</option>
           <option value="1">1 Year (Junior / Entry-Level)</option>
           <option value="2">2 Years (Mid-Junior)</option>

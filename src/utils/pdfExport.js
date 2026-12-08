@@ -154,7 +154,7 @@ export const exportCandidatesPdf = (candidates, adminProfile) => {
         'Academic Role',
         'Faculty Discipline',
         'Target Role & University',
-        'AI Match',
+        'Application Match',
         'Status',
       ],
     ],
@@ -164,7 +164,7 @@ export const exportCandidatesPdf = (candidates, adminProfile) => {
       c.roleLabel || c.role,
       c.discipline,
       `${c.targetRole} (${c.institution})`,
-      `${c.matchScore}%`,
+      typeof c.matchScore === 'number' ? `${c.matchScore}%` : 'Not available',
       c.status.toUpperCase(),
     ]),
   });

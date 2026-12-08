@@ -1,9 +1,7 @@
-import React from 'react';
 import {
   X,
   Building2,
   Mail,
-  Phone,
   Globe,
   MapPin,
   FileText,
@@ -13,10 +11,8 @@ import {
   CheckCircle2,
   ExternalLink,
   Trash2,
-  Briefcase,
   AlertTriangle,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 export const AdminEmployerDossierModal = ({
   employer,
@@ -40,10 +36,6 @@ export const AdminEmployerDossierModal = ({
     }
   };
 
-  const handleSimulateDocDownload = (docName) => {
-    toast.success(`Opening verified copy of "${docName}" for forensic inspection... 📄`);
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
@@ -58,7 +50,7 @@ export const AdminEmployerDossierModal = ({
         <div className="p-5 sm:p-6 2xl:p-8 3xl:p-9 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/60">
           <div className="flex items-center gap-3.5 2xl:gap-5">
             {employer.logo ? (
-              <img loading="lazy" decoding="async"
+              <img
                 src={employer.logo}
                 alt={employer.name}
                 className="w-14 h-14 2xl:w-20 2xl:h-20 3xl:w-24 3xl:h-24 rounded-2xl object-cover border-2 border-white shadow-xs"
@@ -82,7 +74,7 @@ export const AdminEmployerDossierModal = ({
                 </span>
               </div>
               <p className="text-xs 2xl:text-sm 3xl:text-base text-slate-500 mt-0.5 2xl:mt-1.5">
-                Industry Field: <strong className="text-slate-800 font-semibold">{employer.industry}</strong>
+                Industry Field: <strong className="text-slate-800 font-semibold">{employer.industry || 'Not provided'}</strong>
               </p>
             </div>
           </div>
@@ -104,7 +96,7 @@ export const AdminEmployerDossierModal = ({
               <div>
                 <p className="font-bold text-xs 2xl:text-sm 3xl:text-base text-rose-900">Corporate Account Suspended / Blacklisted</p>
                 <p className="text-[11px] 2xl:text-xs 3xl:text-sm text-rose-700 mt-0.5">
-                  {employer.rejectionReason || 'Failed anti-fraud KYC inspection.'}
+                  {employer.rejectionReason || 'No reason recorded.'}
                 </p>
               </div>
             </div>
@@ -133,33 +125,37 @@ export const AdminEmployerDossierModal = ({
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">FBR NTN Number:</span>
                 <span className="font-mono font-bold text-slate-900 mt-0.5 block bg-white px-2.5 py-1 2xl:px-3 2xl:py-1.5 rounded-lg border border-slate-200 w-fit">
-                  {employer.ntnNumber}
+                  {employer.ntnNumber || 'Not provided'}
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">SECP Incorporation ID:</span>
                 <span className="font-mono font-bold text-slate-900 mt-0.5 block bg-white px-2.5 py-1 2xl:px-3 2xl:py-1.5 rounded-lg border border-slate-200 w-fit">
-                  {employer.secpRegNumber}
+                  {employer.secpRegNumber || 'Not provided'}
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">Headquarters Location:</span>
                 <span className="font-semibold text-slate-800 mt-1 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-slate-400" />
-                  <span>{employer.headquarters}</span>
+                  <span>{employer.headquarters || 'Not provided'}</span>
                 </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">Official Corporate Website:</span>
-                <a
-                  href={employer.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-blue-600 hover:text-blue-700 mt-1 inline-flex items-center gap-1 truncate"
-                >
-                  <Globe className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" />
-                  <span className="truncate">{employer.website}</span>
-                </a>
+                {employer.website ? (
+                  <a
+                    href={employer.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-blue-600 hover:text-blue-700 mt-1 inline-flex items-center gap-1 truncate"
+                  >
+                    <Globe className="w-3.5 h-3.5 2xl:w-4 2xl:h-4" />
+                    <span className="truncate">{employer.website}</span>
+                  </a>
+                ) : (
+                  <span className="font-semibold text-slate-500 mt-1 block">Not provided</span>
+                )}
               </div>
             </div>
           </div>
@@ -177,7 +173,7 @@ export const AdminEmployerDossierModal = ({
                   {employer.recruiterName}
                 </span>
                 <span className="text-[10px] 2xl:text-xs text-slate-500 font-medium">
-                  {employer.recruiterRole}
+                  {employer.recruiterRole || 'Not provided'}
                 </span>
               </div>
               <div>
@@ -189,7 +185,7 @@ export const AdminEmployerDossierModal = ({
               <div>
                 <span className="text-slate-400 block text-[11px] 2xl:text-xs">Direct Phone:</span>
                 <span className="font-semibold text-slate-900 mt-0.5 block">
-                  {employer.recruiterPhone}
+                  {employer.recruiterPhone || 'Not provided'}
                 </span>
               </div>
             </div>
@@ -202,34 +198,42 @@ export const AdminEmployerDossierModal = ({
               <span>Submitted Verification Documents</span>
             </h4>
             <div className="space-y-1.5 2xl:space-y-2">
-              {(!employer.documents || employer.documents.length === 0) ? (
-                <p className="text-xs 2xl:text-sm text-slate-500 py-2">No verification documents submitted yet.</p>
-              ) : (
-                employer.documents.map((doc, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2.5 2xl:p-3.5 rounded-xl 2xl:rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-2 2xl:gap-3">
-                      {doc.verified ? (
-                        <CheckCircle2 className="w-4 h-4 2xl:w-5 2xl:h-5 text-emerald-600 shrink-0" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 2xl:w-5 2xl:h-5 text-amber-500 shrink-0" />
-                      )}
-                      <span className="font-semibold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">
-                        {doc.name}
-                      </span>
-                    </div>
+              {employer.documents?.length ? employer.documents.map((doc, idx) => (
+                <div
+                  key={idx}
+                  className="p-2.5 2xl:p-3.5 rounded-xl 2xl:rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2 2xl:gap-3">
+                    {doc.verified ? (
+                      <CheckCircle2 className="w-4 h-4 2xl:w-5 2xl:h-5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 2xl:w-5 2xl:h-5 text-amber-500 shrink-0" />
+                    )}
+                    <span className="font-semibold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">
+                      {doc.name}
+                    </span>
+                  </div>
 
-                    <button
-                      onClick={() => handleSimulateDocDownload(doc.name)}
-                      className="text-[11px] 2xl:text-xs 3xl:text-sm text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  {doc.fileUrl ? (
+                    <a
+                      href={doc.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[11px] 2xl:text-xs 3xl:text-sm text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1"
                     >
                       <span>Inspect</span>
                       <ExternalLink className="w-3 h-3 2xl:w-4 2xl:h-4" />
-                    </button>
-                  </div>
-                ))
+                    </a>
+                  ) : (
+                    <span className="text-[11px] 2xl:text-xs 3xl:text-sm text-slate-400">
+                      No file attached
+                    </span>
+                  )}
+                </div>
+              )) : (
+                <p className="text-xs 2xl:text-sm text-slate-500">
+                  No verification documents submitted.
+                </p>
               )}
             </div>
           </div>

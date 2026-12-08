@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   Bot,
 Menu,
@@ -14,7 +14,7 @@ import { ChatSidebarHistory } from './ChatSidebarHistory';
 
 export const CareerChatView = () => {
   const { messages, isThinking } = useCareerChat();
-  const { activePersona, setSidebarOpen } = useCandidatePortal() || {};
+  const { activePersona } = useCandidatePortal() || {};
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const messagesEndRef = useRef(null);
@@ -100,7 +100,7 @@ export const CareerChatView = () => {
                   </h2>
                 </div>
                 <p className="text-[10px] sm:text-[11px] 2xl:text-xs text-slate-500 font-medium truncate">
-                  Personalized Career Counselor • Tailored to your profile skills
+                  {activePersona?.title || 'Ask questions about your career'}
                 </p>
               </div>
             </div>

@@ -1,7 +1,5 @@
-import React from 'react';
 import {
   X,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
   Mail,
@@ -9,10 +7,11 @@ import {
   GraduationCap,
   Briefcase,
   Calendar,
-  Award,
-  Video,
   ExternalLink,
+  FileText,
+  Download,
 } from 'lucide-react';
+import { axiosPrivate } from '../../../services/apiClient';
 
 export const ApplicantProfileModal = ({
   isOpen,
@@ -21,19 +20,39 @@ export const ApplicantProfileModal = ({
   onShortlist,
   onScheduleClick,
   onReject,
-  onRunAiAudit,
 }) => {
   if (!isOpen || !applicant) return null;
 
-  const score = applicant.matchScore || 0;
-  const breakdown = applicant.scoreBreakdown || {
-    technical: Math.round(score * 0.5),
-    experience: Math.round(score * 0.3),
-    softSkills: Math.round(score * 0.2),
-  };
-
+  const score = applicant.atsMatchScore ?? 0;
+  const matchedSkills = applicant.atsMatchedSkills || [];
+  const missingSkills = applicant.atsMissingSkills || [];
+  const requiredSkillsCount = applicant.atsRequiredSkills?.length || 0;
+  const academicCredentials = Array.isArray(applicant.academicCredentials)
+    ? applicant.academicCredentials
+    : [];
+  const professionalExperience = Array.isArray(applicant.professionalExperience)
+    ? applicant.professionalExperience
+    : [];
+  const legacyEducation =
+    applicant.education && applicant.education !== 'Not provided'
+      ? applicant.education
+      : '';
+  const legacyExperience =
+    applicant.experienceYears && applicant.experienceYears !== 'Not provided'
+      ? applicant.experienceYears
+      : '';
+  const resumeUrl =
+    typeof applicant.resumeUrl === 'string' &&
+    /^(https?:\/\/|\/|blob:)/i.test(applicant.resumeUrl.trim())
+      ? applicant.resumeUrl.trim()
+      : '';
+  const storedResumeMatch = resumeUrl.match(/^\/uploads\/resumes\/([^/]+)$/i);
+  const resumeAccessUrl = storedResumeMatch
+    ? axiosPrivate.getUri({
+        url: `/candidate/resume/${encodeURIComponent(storedResumeMatch[1])}`,
+      })
+    : resumeUrl;
   const isShortlisted = applicant.status === 'Shortlisted';
-  const isInterview = applicant.status === 'Interview Scheduled';
   const isRejected = applicant.status === 'Rejected';
 
   return (
@@ -62,30 +81,21 @@ export const ApplicantProfileModal = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50/80 border border-slate-200/80">
             <div className="flex items-center gap-3.5">
               {applicant.avatar ? (
-                <img loading="lazy" decoding="async"
+                <img
                   src={applicant.avatar}
                   alt={applicant.name}
                   className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-2xs shrink-0"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                  }}
                 />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-bold flex items-center justify-center text-base shadow-2xs shrink-0">
-                  {(applicant.name || 'CD')
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join('')
-                    .toUpperCase()}
+                <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xl shrink-0">
+                  {applicant.name?.charAt(0)?.toUpperCase() || '?'}
                 </div>
               )}
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-lg font-bold text-slate-900">{applicant.name}</h3>
                   <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                    {applicant.roleTarget || 'Entry-Level'}
+                    {applicant.roleTarget || 'Not specified'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 font-medium mt-0.5">
@@ -99,84 +109,88 @@ export const ApplicantProfileModal = ({
                   <span>•</span>
                   <span className="flex items-center gap-1">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    {applicant.phone}
+                    {applicant.phone || 'Not provided'}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Big AI Match Score Badge */}
+            {/* Live profile skill match */}
             <div className="text-right sm:border-l sm:border-slate-200 sm:pl-4 shrink-0 flex flex-col items-end">
-              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-extrabold bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-900 border border-amber-300">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>{score}% AI Match</span>
+              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                <FileText className="w-4 h-4 text-blue-600" />
+                <span>{applicant.atsMatchScore == null ? 'N/A' : `${score}% Skill Match`}</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                {score >= 90 ? '🌟 Top 1% Fit' : score >= 80 ? '⭐ Strong Fit' : 'Good Potential'}
+                {matchedSkills.length} of {requiredSkillsCount} required skills listed
               </p>
-              {onRunAiAudit && (
-                <button
-                  type="button"
-                  onClick={() => onRunAiAudit(applicant.id)}
-                  className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
-                  title="Recalculate ATS matching index using Python spaCy + TF-IDF microservice"
-                >
-                  <Sparkles className="w-3 h-3 text-indigo-600" />
-                  <span>Python AI ATS Audit</span>
-                </button>
-              )}
             </div>
           </div>
 
-          {/* AI Semantic Fit Breakdown */}
+          {/* Resume access */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Candidate Resume</h4>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {resumeUrl
+                      ? applicant.resumeFileName || 'Uploaded resume'
+                      : 'No resume uploaded'}
+                  </p>
+                </div>
+              </div>
+              {resumeUrl ? (
+                <div className="flex items-center gap-2">
+                  <a
+                    href={resumeAccessUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    View Resume
+                  </a>
+                  <a
+                    href={resumeAccessUrl}
+                    download={applicant.resumeFileName || 'candidate-resume'}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download
+                  </a>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Live profile skill match */}
           <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-blue-600" />
-              <span>AI Semantic Fit Breakdown</span>
+              <CheckCircle2 className="w-4 h-4 text-blue-600" />
+              <span>Profile Skill Match</span>
             </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              {/* Technical Fit */}
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/60">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-slate-600 font-medium">Technical Competency</span>
-                  <span className="font-bold text-slate-900">{breakdown.technical} / 50</span>
-                </div>
-                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-blue-600 h-full rounded-full"
-                    style={{ width: `${(breakdown.technical / 50) * 100}%` }}
-                  />
-                </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-600">
+                  Required skills found: {matchedSkills.length} / {requiredSkillsCount}
+                </span>
+                <span className="font-bold text-slate-900">
+                  {applicant.atsMatchScore == null ? 'Not available' : `${score}%`}
+                </span>
               </div>
-
-              {/* Experience Fit */}
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/60">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-slate-600 font-medium">Experience & Depth</span>
-                  <span className="font-bold text-slate-900">{breakdown.experience} / 30</span>
-                </div>
-                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-emerald-600 h-full rounded-full"
-                    style={{ width: `${(breakdown.experience / 30) * 100}%` }}
-                  />
-                </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-blue-600"
+                  style={{ width: `${applicant.atsMatchScore == null ? 0 : score}%` }}
+                />
               </div>
-
-              {/* Soft Skills */}
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/60">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-slate-600 font-medium">Soft Skills & Communication</span>
-                  <span className="font-bold text-slate-900">{breakdown.softSkills} / 20</span>
-                </div>
-                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-indigo-600 h-full rounded-full"
-                    style={{ width: `${(breakdown.softSkills / 20) * 100}%` }}
-                  />
-                </div>
-              </div>
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                Calculated from the candidate&apos;s saved profile skills against this job&apos;s required skills.
+              </p>
             </div>
           </div>
 
@@ -187,7 +201,40 @@ export const ApplicantProfileModal = ({
                 <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
                 <span>Academic Credentials</span>
               </span>
-              <p className="text-xs font-bold text-slate-900">{applicant.education}</p>
+              {academicCredentials.length > 0 ? (
+                <div className="mt-2 space-y-3">
+                  {academicCredentials.map((credential, index) => {
+                    const details = [
+                      credential.field,
+                      credential.graduationYear,
+                      credential.cgpa ? `CGPA ${credential.cgpa}` : '',
+                      credential.status,
+                    ].filter(Boolean);
+
+                    return (
+                      <div key={`${credential.degree}-${credential.institute}-${index}`}>
+                        <p className="text-xs font-bold text-slate-900">
+                          {credential.degree || credential.field || 'Education'}
+                        </p>
+                        {credential.institute && (
+                          <p className="mt-0.5 text-xs text-slate-600">
+                            {credential.institute}
+                          </p>
+                        )}
+                        {details.length > 0 && (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {details.join(' • ')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs font-bold text-slate-900">
+                  {legacyEducation || 'No education details provided'}
+                </p>
+              )}
             </div>
 
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
@@ -195,7 +242,51 @@ export const ApplicantProfileModal = ({
                 <Briefcase className="w-3.5 h-3.5 text-blue-600" />
                 <span>Professional Experience</span>
               </span>
-              <p className="text-xs font-bold text-slate-900">{applicant.experienceYears}</p>
+              {professionalExperience.length > 0 ? (
+                <div className="mt-2 space-y-3">
+                  {professionalExperience.map((experience, index) => {
+                    const dateRange = [
+                      experience.startDate
+                        ? new Date(experience.startDate).getFullYear()
+                        : '',
+                      experience.current
+                        ? 'Present'
+                        : experience.endDate
+                          ? new Date(experience.endDate).getFullYear()
+                          : '',
+                    ].filter(Boolean);
+                    const duration = experience.duration || dateRange.join(' – ');
+
+                    return (
+                      <div key={`${experience.title}-${experience.company}-${index}`}>
+                        <p className="text-xs font-bold text-slate-900">
+                          {experience.title || 'Experience'}
+                          {experience.type === 'project' ? ' · Project' : ''}
+                        </p>
+                        {(experience.company || duration) && (
+                          <p className="mt-0.5 text-xs text-slate-600">
+                            {[experience.company, duration].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                        {experience.location && (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {experience.location}
+                          </p>
+                        )}
+                        {experience.description && (
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                            {experience.description}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs font-bold text-slate-900">
+                  {legacyExperience || 'No professional experience provided'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -205,10 +296,10 @@ export const ApplicantProfileModal = ({
             <div>
               <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Verified Matching Skills ({applicant.matchedSkills?.length || 0})</span>
+                <span>Required Skills Found in Profile ({matchedSkills.length})</span>
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {applicant.matchedSkills?.map((skill, idx) => (
+                {matchedSkills.map((skill, idx) => (
                   <span
                     key={idx}
                     className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1"
@@ -221,14 +312,14 @@ export const ApplicantProfileModal = ({
             </div>
 
             {/* Missing Skills / Growth Gaps */}
-            {applicant.missingSkills && applicant.missingSkills.length > 0 && (
+            {missingSkills.length > 0 && (
               <div className="pt-1">
                 <span className="text-xs font-bold text-amber-800 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Growth Gap / Missing Skills ({applicant.missingSkills.length})</span>
+                  <span>Required Skills Not Listed ({missingSkills.length})</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {applicant.missingSkills.map((skill, idx) => (
+                  {missingSkills.map((skill, idx) => (
                     <span
                       key={idx}
                       className="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1"

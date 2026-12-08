@@ -1,6 +1,6 @@
-import React from 'react';
 import { Save, Plus, GraduationCap, Trash2, CheckCircle2, Circle, Globe, Link2 } from 'lucide-react';
 import { useProfile } from './ProfileContext';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const ProfileOverviewTab = ({ className = '' }) => {
   const {
@@ -9,10 +9,10 @@ export const ProfileOverviewTab = ({ className = '' }) => {
     setBio,
     headline,
     setHeadline,
-    location,
-    setLocation,
     phone,
     setPhone,
+    location,
+    setLocation,
     github,
     setGithub,
     linkedin,
@@ -26,8 +26,36 @@ export const ProfileOverviewTab = ({ className = '' }) => {
     profile,
     stats,
     candidateSkills,
-    uploadedResume,
   } = useProfile();
+  const profileCompletion = Math.min(
+    100,
+    Math.max(
+      0,
+      Number(stats?.profileCompletion ?? profile.stats?.profileCompletion ?? 0)
+    )
+  );
+  const checklist = stats?.checklist || {};
+  const skillsCount = stats?.skillsCount ?? candidateSkills.length;
+  const checklistItems = [
+    {
+      label: 'Personal information verified',
+      complete: checklist.personalInfoVerified === true,
+    },
+    {
+      label: `Technical skills added (${skillsCount} skills)`,
+      complete: checklist.technicalSkillsAdded === true,
+    },
+    {
+      label: 'Academic credentials recorded',
+      complete:
+        (checklist.academicCredentialsRecorded ??
+          checklist.academicQualificationsRecorded) === true,
+    },
+    {
+      label: 'Resume uploaded',
+      complete: checklist.resumeUploaded === true,
+    },
+  ];
 
   return (
     <div className={`grid grid-cols-1 lg:grid-cols-3 gap-6 ${className}`}>
@@ -57,13 +85,13 @@ export const ProfileOverviewTab = ({ className = '' }) => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Headline / Target Role
+                Headline / Title
               </label>
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
-                placeholder="e.g. MERN Developer"
+                placeholder="e.g. Full Stack Developer"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
               />
             </div>
@@ -144,7 +172,7 @@ export const ProfileOverviewTab = ({ className = '' }) => {
                 isSaving ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
               }`}
             >
-              <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+              {isSaving ? <CareerLoaderMark className="h-4 w-4" /> : <Save className="w-3.5 h-3.5" />}
               <span>{isSaving ? 'Saving Changes...' : 'Save Changes'}</span>
             </button>
           </div>
@@ -190,11 +218,11 @@ export const ProfileOverviewTab = ({ className = '' }) => {
                         <span>•</span>
                         <span>Class of {edu.graduationYear}</span>
                         <span>•</span>
-                        <span className="text-emerald-700 font-bold">{edu.status || 'Completed'}</span>
+                        <span className="text-emerald-700 font-bold">{edu.status || 'Not provided'}</span>
                       </div>
                     </div>
                   </div>
-                  {handleDeleteEducation && (
+                  {educationList.length > 1 && handleDeleteEducation && (
                     <button
                       type="button"
                       onClick={() => handleDeleteEducation(edu.id)}
@@ -224,50 +252,33 @@ export const ProfileOverviewTab = ({ className = '' }) => {
               Profile Completeness
             </h3>
             <span className="text-xs font-extrabold text-blue-600">
-              {stats?.profileCompletion || 0}%
+              {profileCompletion}%
             </span>
           </div>
 
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div
-              style={{ width: `${Math.min(Math.max(stats?.profileCompletion || 0, 5), 100)}%` }}
-              className="bg-blue-600 h-full rounded-full transition-all duration-500"
+              style={{ width: `${profileCompletion}%` }}
+              className="bg-blue-600 h-full rounded-full"
             />
           </div>
 
           <div className="space-y-2 pt-2 text-xs">
-            <div className={`flex items-center gap-2 font-medium ${profile.name && profile.email ? 'text-emerald-700' : 'text-slate-400'}`}>
-              {profile.name && profile.email ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="w-4 h-4 text-slate-300 shrink-0" />
-              )}
-              <span>Personal information {profile.name && profile.email ? 'verified' : 'pending'}</span>
-            </div>
-            <div className={`flex items-center gap-2 font-medium ${candidateSkills && candidateSkills.length > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>
-              {candidateSkills && candidateSkills.length > 0 ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="w-4 h-4 text-slate-300 shrink-0" />
-              )}
-              <span>Technical skills added ({candidateSkills?.length || 0} skills)</span>
-            </div>
-            <div className={`flex items-center gap-2 font-medium ${educationList && educationList.length > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>
-              {educationList && educationList.length > 0 ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="w-4 h-4 text-slate-300 shrink-0" />
-              )}
-              <span>Academic credentials {educationList && educationList.length > 0 ? 'recorded' : 'pending'}</span>
-            </div>
-            <div className={`flex items-center gap-2 font-medium ${uploadedResume ? 'text-emerald-700' : 'text-slate-400'}`}>
-              {uploadedResume ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="w-4 h-4 text-slate-300 shrink-0" />
-              )}
-              <span>Resume document {uploadedResume ? 'uploaded & parsed' : 'pending upload'}</span>
-            </div>
+            {checklistItems.map(({ label, complete }) => (
+              <div
+                key={label}
+                className={`flex items-center gap-2 font-medium ${
+                  complete ? 'text-emerald-700' : 'text-slate-400'
+                }`}
+              >
+                {complete ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                )}
+                <span>{label}</span>
+              </div>
+            ))}
           </div>
         </div>
 

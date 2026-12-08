@@ -1,10 +1,10 @@
-import React from 'react';
 import { Zap } from 'lucide-react';
 import { useRoleMatches } from './RoleMatchesContext';
 
 export const RoleMatchesHero = ({ className = '' }) => {
-  const { jobs, stats } = useRoleMatches();
-  const topScore = jobs.length > 0 ? (jobs[0]?.matchPercentage || 0) : 0;
+  const { jobs } = useRoleMatches();
+  const topScore = jobs[0]?.matchPercentage;
+  const hasTopScore = Number.isFinite(topScore);
 
   return (
     <div className={`bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-xl sm:rounded-2xl p-3.5 sm:p-4 lg:p-5 relative overflow-hidden shadow-sm ${className}`}>
@@ -25,7 +25,7 @@ export const RoleMatchesHero = ({ className = '' }) => {
         </div>
         <div className="p-2.5 sm:p-3 rounded-xl bg-white/10 border border-white/20 text-center shrink-0 min-w-[120px] self-start md:self-auto">
           <span className="text-xl sm:text-2xl font-bold text-white block leading-tight">
-            {topScore}%
+            {hasTopScore ? `${topScore}%` : '—'}
           </span>
           <span className="text-[9px] sm:text-[10px] text-cyan-300 font-bold uppercase tracking-wider block mt-0.5">
             Top Compatibility Fit

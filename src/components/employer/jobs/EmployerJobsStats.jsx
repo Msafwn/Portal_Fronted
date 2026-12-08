@@ -1,23 +1,26 @@
 import React from 'react';
-import { Briefcase, CheckCircle2, PauseCircle, Users, Sparkles, TrendingUp } from 'lucide-react';
+import { Briefcase, CheckCircle2, PauseCircle, Users } from 'lucide-react';
 
 export const EmployerJobsStats = ({ jobs = [] }) => {
   const totalJobs = jobs.length;
-  const activeJobs = jobs.filter((j) => j.status === 'Active').length;
+  const activeJobs = jobs.filter((j) => j.status === 'Active' || j.status === 'Open').length;
   const pausedJobs = jobs.filter((j) => j.status === 'Paused').length;
   const closedJobs = jobs.filter((j) => j.status === 'Closed').length;
+  const draftJobs = jobs.filter((j) => j.status === 'Draft').length;
 
   const totalSeats = jobs.reduce((acc, j) => acc + (Number(j.totalSeats) || 0), 0);
-  const filledSeats = jobs.reduce((acc, j) => acc + (Number(j.filledSeats) || 0), 0);
+  const acceptedApplications = jobs.reduce((acc, j) => acc + (Number(j.filledSeats) || 0), 0);
   const totalApplicants = jobs.reduce((acc, j) => acc + (Number(j.applicantsCount) || 0), 0);
   const totalHighMatch = jobs.reduce((acc, j) => acc + (Number(j.highMatchCount) || 0), 0);
 
   const stats = [
     {
-      title: 'Total Job Openings',
+      title: 'Total Job Posts',
       value: totalJobs,
-      subValue: `${filledSeats}/${totalSeats} Seats Filled`,
-      subText: `${Math.round((filledSeats / (totalSeats || 1)) * 100)}% quota occupied`,
+      subValue: `${acceptedApplications}/${totalSeats} Accepted / Seats`,
+      subText: totalSeats > 0
+        ? `${Math.min(100, Math.round((acceptedApplications / totalSeats) * 100))}% of posted seat capacity`
+        : 'No seat capacity configured',
       icon: Briefcase,
       color: 'blue',
       bgColor: 'bg-blue-50',
@@ -38,8 +41,8 @@ export const EmployerJobsStats = ({ jobs = [] }) => {
     {
       title: 'Paused / In Review',
       value: pausedJobs,
-      subValue: `${closedJobs} closed roles`,
-      subText: 'Screening in progress',
+      subValue: `${closedJobs} closed · ${draftJobs} drafts`,
+      subText: 'Current job statuses',
       icon: PauseCircle,
       color: 'amber',
       bgColor: 'bg-amber-50',
@@ -49,8 +52,8 @@ export const EmployerJobsStats = ({ jobs = [] }) => {
     {
       title: 'Candidate Pipeline',
       value: totalApplicants,
-      subValue: `${totalHighMatch} High Match`,
-      subText: 'AI-ranked candidates',
+      subValue: `${totalHighMatch} high skill matches`,
+      subText: 'At least 80% of required skills listed',
       icon: Users,
       color: 'indigo',
       bgColor: 'bg-indigo-50',

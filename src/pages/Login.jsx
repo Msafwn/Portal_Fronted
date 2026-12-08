@@ -28,7 +28,9 @@ const Login = () => {
       if (user) {
         dispatch(setCredentials({ user, token }));
         toast.success(`Welcome back, ${user.name}!`);
-        if (user.role === 'admin' || user.role === 'super_admin') {
+        if (user.role === 'sub_admin') {
+          navigate('/admin/profile');
+        } else if (user.role === 'admin' || user.role === 'super_admin') {
           navigate('/admin/dashboard');
         } else if (user.role === 'employer') {
           navigate('/employer/dashboard');

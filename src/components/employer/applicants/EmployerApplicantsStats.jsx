@@ -1,9 +1,8 @@
-import React from 'react';
-import { Users, Sparkles, CheckCircle2, Calendar } from 'lucide-react';
+import { Users, CheckCircle2, Calendar, FileText } from 'lucide-react';
 
 export const EmployerApplicantsStats = ({ applicants = [] }) => {
   const total = applicants.length;
-  const highMatch = applicants.filter((a) => (a.matchScore || 0) >= 80).length;
+  const highMatch = applicants.filter((a) => (a.atsMatchScore || 0) >= 80).length;
   const shortlisted = applicants.filter((a) => a.status === 'Shortlisted').length;
   const interviews = applicants.filter((a) => a.status === 'Interview Scheduled').length;
 
@@ -18,10 +17,10 @@ export const EmployerApplicantsStats = ({ applicants = [] }) => {
       borderColor: 'border-blue-100',
     },
     {
-      title: 'High AI Matches',
+      title: 'High Profile Skill Matches',
       value: highMatch,
-      subValue: '≥ 80% Skill & Role Fit',
-      icon: Sparkles,
+      subValue: '≥ 80% required skills matched',
+      icon: FileText,
       bgColor: 'bg-amber-50',
       textColor: 'text-amber-600',
       borderColor: 'border-amber-100',
@@ -29,7 +28,7 @@ export const EmployerApplicantsStats = ({ applicants = [] }) => {
     {
       title: 'Shortlisted Pool',
       value: shortlisted,
-      subValue: 'Flagged for offer review',
+      subValue: 'Current application status',
       icon: CheckCircle2,
       bgColor: 'bg-emerald-50',
       textColor: 'text-emerald-600',
@@ -38,7 +37,7 @@ export const EmployerApplicantsStats = ({ applicants = [] }) => {
     {
       title: 'Interviews Scheduled',
       value: interviews,
-      subValue: 'Live video & onsite rounds',
+      subValue: 'Saved interview records',
       icon: Calendar,
       bgColor: 'bg-indigo-50',
       textColor: 'text-indigo-600',

@@ -1,22 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ChevronRight, X, FileText } from 'lucide-react';
+import { Users, ChevronRight, X, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { exportPipelineToPdf } from '../../../utils/pipelinePdfExport';
 
 export const EmployerApplicantsHeader = ({
-  totalApplicants = 0,
-  highMatchCount = 0,
   activeJobFilterTitle = null,
   onClearJobFilter = () => {},
   applicants = [],
   company = null,
 }) => {
   const handleExportPdf = () => {
+    if (applicants.length === 0) {
+      toast.error('No applications are available to export.');
+      return;
+    }
+
     toast.success('Preparing Executive Candidate PDF Report... 📄');
     exportPipelineToPdf({
       applicants,
-      company: company || { name: 'Employer Talent Portal', industry: 'Recruitment' },
+      company,
       activeJobTitle: activeJobFilterTitle,
     });
   };
@@ -44,21 +47,15 @@ export const EmployerApplicantsHeader = ({
         </div>
 
         <div className="flex items-center gap-3 2xl:gap-4">
-          <div className="w-10 h-10 2xl:w-14 2xl:h-14 3xl:w-16 3xl:h-16 rounded-xl 2xl:rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 text-amber-600 border border-amber-200/60 flex items-center justify-center shrink-0 shadow-2xs">
-            <Sparkles className="w-5 h-5 2xl:w-7 2xl:h-7 3xl:w-8 3xl:h-8 text-amber-500" />
+          <div className="w-10 h-10 2xl:w-14 2xl:h-14 3xl:w-16 3xl:h-16 rounded-xl 2xl:rounded-2xl bg-blue-50 text-blue-600 border border-blue-200/60 flex items-center justify-center shrink-0 shadow-2xs">
+            <Users className="w-5 h-5 2xl:w-7 2xl:h-7 3xl:w-8 3xl:h-8" />
           </div>
           <div>
-            <div className="flex items-center gap-2.5 2xl:gap-3 flex-wrap">
-              <h1 className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl 4k:text-5xl font-bold text-slate-900 tracking-tight">
-                Applicant Review & Shortlisting Desk
-              </h1>
-              <span className="inline-flex items-center gap-1 2xl:gap-1.5 px-2.5 py-0.5 2xl:px-3.5 2xl:py-1 rounded-full text-xs 2xl:text-sm 3xl:text-base font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                <Sparkles className="w-3 h-3 2xl:w-4 2xl:h-4 text-amber-500" />
-                AI-Ranked Pipeline
-              </span>
-            </div>
+            <h1 className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl 4k:text-5xl font-bold text-slate-900 tracking-tight">
+              Applicant Review & Shortlisting Desk
+            </h1>
             <p className="text-xs sm:text-sm 2xl:text-base 3xl:text-lg text-slate-500 mt-0.5 2xl:mt-1">
-              Review candidates sorted by AI Semantic Match Score. 1-Click Shortlist, Schedule Interviews, and track hiring stages.
+              Review candidates, shortlist profiles, schedule interviews, and track hiring stages.
             </p>
           </div>
         </div>

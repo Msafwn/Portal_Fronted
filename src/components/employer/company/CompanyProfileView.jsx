@@ -16,10 +16,11 @@ export const CompanyProfileView = () => {
     setCompany,
     recruiter,
     setRecruiter,
+    kpiStats,
   } = useEmployerPortal();
 
   const dispatch = useDispatch();
-  const [updateProfileApi, { isLoading: isApiSaving }] = useUpdateProfileMutation();
+  const [updateProfileApi] = useUpdateProfileMutation();
 
   // Local Form States
   const [companyForm, setCompanyForm] = useState({
@@ -29,11 +30,10 @@ export const CompanyProfileView = () => {
     location: company.location || '',
     website: company.website || '',
     about: company.about || '',
-    logoInitials: company.logoInitials || (company.name ? company.name.slice(0, 2).toUpperCase() : 'CO'),
+    logoInitials: company.logoInitials || '',
     verified: Boolean(company.verified),
-    tier: company.tier || 'Standard',
-    totalSeatsQuota: company.totalSeatsQuota || 0,
-    filledSeatsCount: company.filledSeatsCount || 0,
+    tier: company.tier || '',
+    totalSeatsQuota: Number(company.totalSeatsQuota) || 0,
   });
 
   const [recruiterForm, setRecruiterForm] = useState({
@@ -97,14 +97,11 @@ export const CompanyProfileView = () => {
           industry: companyForm.industry,
           website: companyForm.website,
           description: companyForm.about,
-          companySize: companyForm.tier || `${Number(companyForm.totalSeatsQuota) || 0} seats`,
+          companySize: companyForm.tier || '',
+          headquarters: companyForm.location,
           tagline: companyForm.tagline,
           logoInitials: companyForm.logoInitials,
-          totalSeatsQuota:
-            companyForm.totalSeatsQuota !== '' && !isNaN(Number(companyForm.totalSeatsQuota))
-              ? Math.max(0, Number(companyForm.totalSeatsQuota))
-              : 0,
-          filledSeatsCount: Number(companyForm.filledSeatsCount) || 0,
+          totalSeatsQuota: Number(companyForm.totalSeatsQuota) || 0,
         },
       };
 
@@ -117,7 +114,7 @@ export const CompanyProfileView = () => {
 
       setCompany(companyForm);
       setRecruiter(recruiterForm);
-      toast.success('Company profile and HR settings updated successfully.');
+      toast.success('🎉 Company profile & HR settings saved to database successfully!');
     } catch (err) {
       const msg =
         err?.data?.message ||
@@ -154,7 +151,7 @@ export const CompanyProfileView = () => {
       {/* 3. Private HR Seats Quota Card */}
       <CompanyQuotaCard
         totalSeatsQuota={companyForm.totalSeatsQuota}
-        filledSeatsCount={companyForm.filledSeatsCount}
+        acceptedApplicationsCount={kpiStats.acceptedApplicationsCount}
         onChangeQuota={(val) => handleCompanyFieldChange('totalSeatsQuota', val)}
       />
 

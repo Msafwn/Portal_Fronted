@@ -1,16 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   CheckCircle2,
-  Clock,
   ShieldAlert,
-  Ban,
   Eye,
-  AlertTriangle,
   Briefcase,
   CheckSquare,
   Square,
   Trash2,
-  Sparkles,
 } from 'lucide-react';
 import { Pagination } from '../../common/Pagination';
 
@@ -71,73 +67,6 @@ export const AdminJobsTable = ({
       default:
         return 'bg-slate-50 text-slate-700 border-slate-200';
     }
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'approved':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            Approved
-          </span>
-        );
-      case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-            <Clock className="w-3 h-3 text-amber-600" />
-            Pending Review
-          </span>
-        );
-      case 'flagged':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap animate-pulse">
-            <ShieldAlert className="w-3 h-3 text-rose-600" />
-            Flagged Scam
-          </span>
-        );
-      case 'blocked':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap">
-            <Ban className="w-3 h-3 text-slate-600" />
-            Blocked
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-50 text-slate-600 border border-slate-200 whitespace-nowrap">
-            {status}
-          </span>
-        );
-    }
-  };
-
-  const getRiskScoreBadge = (score, status, flagReason) => {
-    if (status === 'flagged' || score < 40) {
-      return (
-        <span
-          className="inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full whitespace-nowrap cursor-help"
-          title={flagReason || 'Suspected scam / payment demand'}
-        >
-          <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
-          Scam Alert ({score}%)
-        </span>
-      );
-    }
-    if (score < 90) {
-      return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full whitespace-nowrap">
-          <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-          Review ({score}%)
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">
-        <Sparkles className="w-3 h-3 text-emerald-600 shrink-0" />
-        Safe ({score}%)
-      </span>
-    );
   };
 
   return (
@@ -211,16 +140,14 @@ export const AdminJobsTable = ({
               </th>
               <th className="py-3 2xl:py-4 px-2.5 2xl:px-4 font-bold">Job Vacancy & Employer</th>
               <th className="py-3 2xl:py-4 px-2.5 2xl:px-4 font-bold">Role & Faculty</th>
-              <th className="py-3 2xl:py-4 px-2 2xl:px-3 text-center font-bold">AI Safety</th>
               <th className="py-3 2xl:py-4 px-2 2xl:px-3 text-center font-bold">Applicants</th>
-              <th className="py-3 2xl:py-4 px-2 2xl:px-3 text-center font-bold">Status</th>
               <th className="py-3 2xl:py-4 px-3 2xl:px-4 font-bold text-right pr-4">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs 2xl:text-sm 3xl:text-base text-slate-700">
             {jobs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 2xl:py-16 text-center text-slate-500">
+                <td colSpan={5} className="py-12 2xl:py-16 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center space-y-2 2xl:space-y-3">
                     <Briefcase className="w-8 h-8 2xl:w-12 2xl:h-12 text-slate-300" />
                     <p className="font-semibold text-slate-700 text-sm 2xl:text-base">No job postings found</p>
@@ -264,7 +191,7 @@ export const AdminJobsTable = ({
                     {/* Job Vacancy & Employer */}
                     <td className="py-2.5 2xl:py-3.5 3xl:py-4 px-2.5 2xl:px-4">
                       <div className="flex items-center gap-2 2xl:gap-3">
-                        <img loading="lazy" decoding="async"
+                        <img
                           src={j.companyLogo}
                           alt={j.company}
                           className="w-8 h-8 2xl:w-11 2xl:h-11 3xl:w-12 3xl:h-12 rounded-lg 2xl:rounded-xl object-cover border border-slate-200/80 shadow-2xs shrink-0"
@@ -303,14 +230,9 @@ export const AdminJobsTable = ({
                             j.discipline
                           )}`}
                         >
-                          {j.discipline}
+                          {j.discipline || 'Not specified'}
                         </span>
                       </div>
-                    </td>
-
-                    {/* AI Safety */}
-                    <td className="py-2.5 2xl:py-3.5 3xl:py-4 px-2.5 2xl:px-4 text-center">
-                      {getRiskScoreBadge(j.riskScore, j.moderationStatus, j.flagReason)}
                     </td>
 
                     {/* Applicants */}
@@ -320,14 +242,9 @@ export const AdminJobsTable = ({
                           {j.applicantsCount || 0}
                         </span>
                         <span className="text-[10px] 2xl:text-xs text-slate-400 whitespace-nowrap">
-                          {j.vacancies || 1} {j.vacancies === 1 ? 'seat' : 'seats'}
+                          {j.vacancies ?? 0} {j.vacancies === 1 ? 'seat' : 'seats'}
                         </span>
                       </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-2.5 2xl:py-3.5 3xl:py-4 px-2.5 2xl:px-4 text-center">
-                      {getStatusBadge(j.moderationStatus)}
                     </td>
 
                     {/* Quick Actions */}

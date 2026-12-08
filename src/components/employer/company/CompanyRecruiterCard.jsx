@@ -18,18 +18,19 @@ export const CompanyRecruiterCard = ({ recruiter = {}, onChangeRecruiter }) => {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 2xl:gap-6 p-4 2xl:p-6 rounded-xl 2xl:rounded-2xl bg-slate-50/70 border border-slate-200/60 mb-2">
-        <img loading="lazy" decoding="async"
-          src={recruiter.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(recruiter.name || 'Recruiter')}&background=1e3a8a&color=fff&bold=true`}
-          alt={recruiter.name || 'Recruiter'}
-          className="w-14 h-14 2xl:w-20 2xl:h-20 rounded-2xl 2xl:rounded-3xl object-cover border-2 border-white shadow-xs shrink-0"
-        />
-        <div>
-          <div className="flex items-center gap-2 2xl:gap-3">
-            <h3 className="text-base 2xl:text-xl 3xl:text-2xl font-bold text-slate-900">{recruiter.name}</h3>
-            <span className="px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-md 2xl:rounded-lg text-[11px] 2xl:text-xs 3xl:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Active Recruiter
-            </span>
+        {recruiter.avatar ? (
+          <img
+            src={recruiter.avatar}
+            alt={recruiter.name}
+            className="w-14 h-14 2xl:w-20 2xl:h-20 rounded-2xl 2xl:rounded-3xl object-cover border-2 border-white shadow-xs shrink-0"
+          />
+        ) : (
+          <div className="w-14 h-14 2xl:w-20 2xl:h-20 rounded-2xl 2xl:rounded-3xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xl shrink-0">
+            {recruiter.name?.charAt(0)?.toUpperCase() || <User className="w-6 h-6" />}
           </div>
+        )}
+        <div>
+          <h3 className="text-base 2xl:text-xl 3xl:text-2xl font-bold text-slate-900">{recruiter.name}</h3>
           <p className="text-xs 2xl:text-sm 3xl:text-base text-slate-600 mt-0.5">{recruiter.role}</p>
           <p className="text-xs 2xl:text-sm 3xl:text-base text-slate-400 mt-0.5">{recruiter.department}</p>
         </div>

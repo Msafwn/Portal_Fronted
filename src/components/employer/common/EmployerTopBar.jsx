@@ -4,14 +4,13 @@ import {
   Menu,
   Bell,
   Search,
-  ArrowRightLeft,
   Building2,
   ChevronDown,
   LogOut,
   Briefcase,
   PlusCircle,
   Users,
-  Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import { useEmployerPortal } from '../../../context/EmployerPortalContext';
 import { EmployerNotificationDropdown } from './EmployerNotificationDropdown';
@@ -40,7 +39,7 @@ export const EmployerTopBar = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+            className="md:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" />
@@ -67,10 +66,10 @@ export const EmployerTopBar = () => {
           {/* Company Badge Pill (Visible on wide screens) */}
           <div className="hidden xl:flex items-center gap-2 2xl:gap-2.5 px-3 2xl:px-4 py-1.5 2xl:py-2.5 rounded-xl 2xl:rounded-2xl bg-slate-100/90 hover:bg-slate-200/80 text-xs 2xl:text-base font-semibold text-slate-700 border border-slate-200 transition-all shadow-2xs whitespace-nowrap shrink-0">
             <div className="w-5 h-5 2xl:w-6 2xl:h-6 rounded-md bg-blue-600 text-white flex items-center justify-center text-[10px] 2xl:text-xs font-bold shrink-0">
-              {company?.logoInitials || (company?.name ? company.name.slice(0, 2).toUpperCase() : 'CO')}
+              {company?.logoInitials || '—'}
             </div>
             <span className="font-bold text-slate-800 whitespace-nowrap truncate max-w-[150px]">
-              {company?.name || 'Company Portal'}
+              {company?.name || 'Company profile incomplete'}
             </span>
           </div>
 
@@ -78,7 +77,10 @@ export const EmployerTopBar = () => {
           <div className="hidden 2xl:flex items-center gap-1.5 2xl:gap-2 px-3 2xl:px-4 py-1.5 2xl:py-2.5 rounded-full bg-emerald-50 text-emerald-800 text-xs 2xl:text-base font-medium border border-emerald-200/80 shadow-2xs whitespace-nowrap shrink-0">
             <span className="w-2 h-2 2xl:w-2.5 2xl:h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span className="whitespace-nowrap">
-              Seats: <strong className="text-emerald-700 font-bold">{kpiStats.filledSeats}/{kpiStats.totalSeats} Filled</strong>
+              Accepted: <strong className="text-emerald-700 font-bold">
+                {kpiStats.acceptedApplicationsCount}
+                {kpiStats.totalSeats > 0 ? ` / ${kpiStats.totalSeats}` : ''}
+              </strong>
             </span>
           </div>
 
@@ -113,7 +115,7 @@ export const EmployerTopBar = () => {
             >
               <div className="relative shrink-0">
                 {recruiter?.avatar ? (
-                  <img loading="lazy" decoding="async"
+                  <img
                     src={recruiter.avatar}
                     alt={recruiter.name}
                     className="w-8 h-8 2xl:w-11 2xl:h-11 3xl:w-12 3xl:h-12 rounded-full object-cover border-2 border-white shadow-2xs group-hover:scale-105 transition-transform"
@@ -123,7 +125,6 @@ export const EmployerTopBar = () => {
                     {recruiter?.name?.charAt(0)?.toUpperCase() || 'R'}
                   </div>
                 )}
-                <span className="absolute bottom-0 right-0 w-2 h-2 2xl:w-2.5 2xl:h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
               </div>
               <div className="hidden sm:flex flex-col text-left leading-tight max-w-[90px] md:max-w-[120px] xl:max-w-[160px]">
                 <span className="text-xs 2xl:text-base font-bold text-slate-800 group-hover:text-blue-600 transition-colors truncate">
@@ -154,8 +155,8 @@ export const EmployerTopBar = () => {
                     <p className="text-[11px] 2xl:text-xs text-slate-500 truncate">{recruiter?.email}</p>
                     <div className="mt-2 flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] 2xl:text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        <Sparkles className="w-3 h-3 text-blue-600" />
-                        <span>Enterprise Employer</span>
+                        <ShieldCheck className="w-3 h-3 text-blue-600" />
+                        <span>{company?.verified ? 'Verified employer' : 'Verification not confirmed'}</span>
                       </span>
                       {company?.name && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] 2xl:text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[140px]">

@@ -25,7 +25,7 @@ const ROLES = [
 ];
 
 const Register = () => {
-  const [role, setRole] = useState('student');
+  const [role, setRole] = useState('');
   const [countryCode, setCountryCode] = useState('+92');
   const [skills, setSkills] = useState([]);
 
@@ -55,6 +55,11 @@ const Register = () => {
   };
 
   const onSubmit = async (formData) => {
+    if (!role) {
+      toast.error('Please select your role.');
+      return;
+    }
+
     const formattedPhone = formData.phone
       ? `${countryCode} ${formData.phone.trim().replace(/^0+/, '')}`
       : '';
@@ -75,7 +80,7 @@ const Register = () => {
       };
     } else {
       payload.headline = formData.headline?.trim() || '';
-      payload.department = formData.department || 'Information Technology';
+      payload.department = formData.department;
       payload.skills = skills;
     }
 
@@ -116,11 +121,11 @@ const Register = () => {
           roles={ROLES}
         />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-1 sm:space-y-1.5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-2">
           {/* Row 1: Name & Email */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <RegisterForm.Field
-              label="Full Name"
+              label="FULL NAME"
               icon={User}
               placeholder="Enter your full name"
               registration={register('name', {
@@ -135,7 +140,7 @@ const Register = () => {
             />
 
             <RegisterForm.Field
-              label="Email Address"
+              label="EMAIL ADDRESS"
               icon={Mail}
               type="email"
               placeholder="name@example.com"
@@ -152,9 +157,9 @@ const Register = () => {
           </div>
 
           {/* Row 2: Password & Confirm Password */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <RegisterForm.Field
-              label="Password"
+              label="PASSWORD"
               icon={Lock}
               type="password"
               placeholder="Min 8 characters"
@@ -170,7 +175,7 @@ const Register = () => {
             />
 
             <RegisterForm.Field
-              label="Confirm Password"
+              label="CONFIRM PASSWORD"
               icon={Lock}
               type="password"
               placeholder="Confirm password"
@@ -188,114 +193,130 @@ const Register = () => {
             />
           </div>
 
-          {/* Row 3 & 4: Role Specific Fields */}
+          {/* Rows 3 & 4: Role Specific Fields */}
           {role === 'employer' ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
-                <RegisterForm.Field
-                  label="Company Name"
-                  icon={Building2}
-                  placeholder="e.g. TechCorp Solutions"
-                  registration={register('companyName', {
-                    required: role === 'employer' ? 'Company name is required' : false,
-                  })}
-                  error={errors.companyName?.message}
-                />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
+              <RegisterForm.Field
+                label="COMPANY NAME"
+                icon={Building2}
+                placeholder="e.g. TechCorp Solutions"
+                registration={register('companyName', {
+                  required: role === 'employer' ? 'Company name is required' : false,
+                })}
+                error={errors.companyName?.message}
+              />
 
-                <RegisterForm.Field
-                  label="Industry"
-                  icon={Briefcase}
-                  placeholder="e.g. Healthcare, IT, Finance"
-                  registration={register('industry')}
-                  error={errors.industry?.message}
-                />
-              </div>
+              <RegisterForm.Field
+                label="INDUSTRY"
+                icon={Briefcase}
+                placeholder="e.g. Healthcare, Engineering, IT"
+                registration={register('industry')}
+                error={errors.industry?.message}
+              />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
-                <RegisterForm.PhoneField
-                  label="Company Phone"
-                  countryCode={countryCode}
-                  onCountryCodeChange={setCountryCode}
-                  registration={register('phone', {
-                    pattern: {
-                      value: /^[0-9\s-]{7,15}$/,
-                      message: 'Invalid phone number',
-                    },
-                  })}
-                  error={errors.phone?.message}
-                />
+              <RegisterForm.PhoneField
+                label="COMPANY PHONE"
+                countryCode={countryCode}
+                onCountryCodeChange={setCountryCode}
+                registration={register('phone', {
+                  pattern: {
+                    value: /^[0-9\s-]{7,15}$/,
+                    message: 'Invalid phone number',
+                  },
+                })}
+                error={errors.phone?.message}
+              />
+
+              <div className="space-y-0.5">
+                <label className="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  RECRUITMENT SCOPE
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                  </div>
+                  <select
+                    {...register('recruitmentScope')}
+                    className="w-full bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 transition-colors focus:outline-none focus:ring-1.5 focus:ring-blue-600 focus:border-blue-600 pl-8 pr-7 py-1.5 cursor-pointer appearance-none"
+                  >
+                    <option value="National">🇵🇰 Domestic (Pakistan Nationwide)</option>
+                    <option value="Hybrid">🌐 Hybrid / Remote Friendly</option>
+                    <option value="Global">🌍 International / Global Placement</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
+                  </div>
+                </div>
               </div>
-            </>
+            </div>
           ) : (
-            <>
-              {/* Row 3: Target Role / Headline + Department */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 items-start">
-                <RegisterForm.Field
-                  label="Target Role / Headline"
-                  icon={Briefcase}
-                  placeholder="e.g. Civil Engineer, MERN Dev"
-                  registration={register('headline', {
-                    required: role !== 'employer' ? 'Target role / headline is required' : false,
-                    minLength: {
-                      value: 3,
-                      message: 'Min 3 chars',
-                    },
-                  })}
-                  error={errors.headline?.message}
-                />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
+              <RegisterForm.Field
+                label="TARGET ROLE / HEADLINE"
+                icon={Briefcase}
+                placeholder="e.g. Civil Engineer, MERN Dev"
+                registration={register('headline', {
+                  required: role !== 'employer' ? 'Target role / headline is required' : false,
+                  minLength: {
+                    value: 3,
+                    message: 'Min 3 chars',
+                  },
+                })}
+                error={errors.headline?.message}
+              />
 
-                {/* Academic Discipline / Department */}
-                <div className="space-y-0.5">
-                  <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
-                    Academic Department
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none text-slate-400">
-                      <GraduationCap className="w-3.5 h-3.5" />
-                    </div>
-                    <select
-                      {...register('department')}
-                      className="w-full bg-white border border-slate-300 rounded-lg text-xs text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 pl-7 pr-6 py-1 sm:py-1.5 cursor-pointer appearance-none truncate"
-                    >
-                      <option value="Information Technology">💻 Computer Science & IT</option>
-                      <option value="Medical & Healthcare">🩺 Medical & Healthcare</option>
-                      <option value="Engineering & Construction">🏗️ Engineering & Construction</option>
-                      <option value="Business & Finance">📊 Business & Finance</option>
-                    </select>
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-slate-400">
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </div>
+              {/* Academic Discipline / Department */}
+              <div className="space-y-0.5">
+                <label className="block text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  ACADEMIC DEPARTMENT
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                    <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
+                  </div>
+                  <select
+                    {...register('department', {
+                      required: role !== 'employer' ? 'Please select your department' : false,
+                    })}
+                    required
+                    className="w-full bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 transition-colors focus:outline-none focus:ring-1.5 focus:ring-blue-600 focus:border-blue-600 pl-8 pr-7 py-1.5 cursor-pointer appearance-none"
+                  >
+                    <option value="">Select department</option>
+                    <option value="Information Technology">💻 Computer Science & IT</option>
+                    <option value="Medical & Healthcare">🩺 Medical & Healthcare</option>
+                    <option value="Engineering & Construction">🏗️ Engineering & Construction</option>
+                    <option value="Business & Finance">📊 Business & Finance</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
                   </div>
                 </div>
               </div>
 
-              {/* Row 4: Phone Number + Professional Skills */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 items-start">
-                <RegisterForm.PhoneField
-                  label="Phone Number"
-                  countryCode={countryCode}
-                  onCountryCodeChange={setCountryCode}
-                  registration={register('phone', {
-                    pattern: {
-                      value: /^[0-9\s-]{7,15}$/,
-                      message: 'Invalid phone number',
-                    },
-                  })}
-                  error={errors.phone?.message}
-                />
+              <RegisterForm.PhoneField
+                label="PHONE NUMBER"
+                countryCode={countryCode}
+                onCountryCodeChange={setCountryCode}
+                registration={register('phone', {
+                  pattern: {
+                    value: /^[0-9\s-]{7,15}$/,
+                    message: 'Invalid phone number',
+                  },
+                })}
+                error={errors.phone?.message}
+              />
 
-                <RegisterForm.SkillPicker
-                  skills={skills}
-                  onAddSkill={handleAddSkill}
-                  onRemoveSkill={handleRemoveSkill}
-                  department={watch('department') || 'Information Technology'}
-                  label="Professional Skills"
-                />
-              </div>
-            </>
+              <RegisterForm.SkillPicker
+                skills={skills}
+                onAddSkill={handleAddSkill}
+                onRemoveSkill={handleRemoveSkill}
+                department={watch('department') || ''}
+                label="PROFESSIONAL SKILLS"
+              />
+            </div>
           )}
 
-          <RegisterForm.Submit loading={isLoading} />
+          <RegisterForm.Submit loading={isLoading} text="Create Account" />
         </form>
 
         <RegisterForm.Footer>
@@ -313,5 +334,3 @@ const Register = () => {
 };
 
 export default Register;
-
-

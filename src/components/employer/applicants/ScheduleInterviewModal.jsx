@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Clock, Video, MapPin, Send, User, Briefcase, FileText, Mail } from 'lucide-react';
+import { X, Calendar, Clock, Video, MapPin, Send, FileText, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export const ScheduleInterviewModal = ({
@@ -10,25 +10,30 @@ export const ScheduleInterviewModal = ({
 }) => {
   const [formData, setFormData] = useState({
     candidateEmail: '',
-    date: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    time: '11:00 AM',
+    date: '',
+    time: '',
     mode: 'Google Meet (Video Call)',
     linkOrRoom: '',
-    agenda: 'Technical Competency & Cultural Fit Screening (Round 1)',
+    agenda: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (applicant) {
-      setFormData((prev) => ({
-        ...prev,
+      setFormData({
         candidateEmail: applicant.email || '',
-      }));
+        date: '',
+        time: '',
+        mode: 'Google Meet (Video Call)',
+        linkOrRoom: '',
+        agenda: '',
+      });
     }
   }, [applicant]);
 
   if (!isOpen || !applicant) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.date || !formData.time) {
       toast.error('Please specify both interview date and time');
@@ -38,15 +43,27 @@ export const ScheduleInterviewModal = ({
       toast.error('Please provide candidate email for interview invitation');
       return;
     }
+    if (
+      ['Google Meet (Video Call)', 'Zoom Meeting'].includes(formData.mode) &&
+      !formData.linkOrRoom.trim()
+    ) {
+      toast.error('Please provide the online meeting link');
+      return;
+    }
 
-    onSchedule(applicant.id, {
-      ...formData,
-      candidateEmail: formData.candidateEmail,
-      candidateName: applicant.name,
-      jobTitle: applicant.appliedJobTitle,
-      company: applicant.company || 'Hiring Company',
-    });
-    onClose();
+    setIsSubmitting(true);
+    try {
+      const scheduled = await onSchedule(applicant.id, {
+        ...formData,
+        candidateEmail: formData.candidateEmail,
+        candidateName: applicant.name,
+        jobTitle: applicant.appliedJobTitle,
+        company: applicant.company || '',
+      });
+      if (scheduled) onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -63,7 +80,7 @@ export const ScheduleInterviewModal = ({
                 Schedule Candidate Interview
               </h3>
               <p className="text-xs 2xl:text-sm text-slate-500">
-                1-Click Calendar Sync & Notification
+                Save interview details and notify the candidate
               </p>
             </div>
           </div>
@@ -78,18 +95,26 @@ export const ScheduleInterviewModal = ({
         {/* Candidate Context Pill */}
         <div className="px-6 py-3 2xl:px-8 2xl:py-4 bg-blue-50/60 border-b border-blue-100/60 flex items-center justify-between text-xs 2xl:text-sm">
           <div className="flex items-center gap-3">
-            <img loading="lazy" decoding="async"
-              src={applicant.avatar}
-              alt={applicant.name}
-              className="w-9 h-9 rounded-full object-cover border border-blue-200"
-            />
+            {applicant.avatar ? (
+              <img
+                src={applicant.avatar}
+                alt={applicant.name}
+                className="w-9 h-9 rounded-full object-cover border border-blue-200"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold border border-blue-200">
+                {applicant.name?.charAt(0)?.toUpperCase() || '?'}
+              </div>
+            )}
             <div>
               <h4 className="text-xs font-bold text-slate-900">{applicant.name}</h4>
               <p className="text-[11px] text-slate-600">{applicant.appliedJobTitle}</p>
             </div>
           </div>
           <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-            ⭐ {applicant.matchScore}% Match
+            {applicant.atsMatchScore == null
+              ? 'Skill match unavailable'
+              : `${applicant.atsMatchScore}% skill match`}
           </span>
         </div>
 
@@ -103,10 +128,6 @@ export const ScheduleInterviewModal = ({
                 <span>Candidate Email Address</span>
                 <span className="text-rose-500">*</span>
               </label>
-              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Gmail SMTP Active
-              </span>
             </div>
             <input
               type="email"
@@ -117,7 +138,7 @@ export const ScheduleInterviewModal = ({
               className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800"
             />
             <p className="text-[11px] text-slate-500 mt-1">
-              Official interview invitation letter with calendar details and meeting link will be dispatched to this email.
+              Used for the interview notification.
             </p>
           </div>
 
@@ -213,10 +234,11 @@ export const ScheduleInterviewModal = ({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-xs hover:shadow transition-all cursor-pointer"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-xs hover:shadow transition-all cursor-pointer disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
-              <span>Confirm & Send Invite</span>
+              <span>{isSubmitting ? 'Scheduling...' : 'Confirm & Send Invite'}</span>
             </button>
           </div>
         </form>

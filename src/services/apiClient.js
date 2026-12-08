@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = '/api';
+const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 /**
  * ============================================================================
@@ -10,9 +10,70 @@ const BASE_URL = '/api';
 export const TIMEOUTS = {
   FAST: 8000,         // 8s: Search autocompletion, status pings
   DEFAULT: 15000,     // 15s: Standard CRUD operations (Jobs, Applications, Auth)
-  AI_AGENT: 35000,    // 35s: n8n AI Workflow & multi-tool queries
   PYTHON_AI: 45000,   // 45s: Python FastAPI LLM inference & interview prep
   FILE_UPLOAD: 60000, // 60s: Large PDF / DOCX resume parsing & spaCy extraction
+};
+
+const csrfClient = axios.create({
+  baseURL: BASE_URL,
+  withCredentials: true,
+  timeout: TIMEOUTS.DEFAULT,
+});
+const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
+let csrfTokenPromise = null;
+
+const getCsrfToken = () => {
+  if (!csrfTokenPromise) {
+    csrfTokenPromise = csrfClient
+      .get('/auth/csrf-token')
+      .then((response) => {
+        const token = response.data?.csrfToken;
+        if (typeof token !== 'string' || !token) {
+          throw new Error('The CSRF token endpoint did not return a token.');
+        }
+        return token;
+      })
+      .catch((error) => {
+        csrfTokenPromise = null;
+        throw error;
+      });
+  }
+  return csrfTokenPromise;
+};
+
+const setCsrfHeader = (config, token) => {
+  if (typeof config.headers?.set === 'function') {
+    config.headers.set('X-XSRF-TOKEN', token);
+  } else {
+    config.headers = { ...config.headers, 'X-XSRF-TOKEN': token };
+  }
+};
+
+const attachCsrfHeader = async (config) => {
+  if (!safeMethods.has((config.method || 'GET').toUpperCase())) {
+    setCsrfHeader(config, await getCsrfToken());
+  }
+  return config;
+};
+
+const isCsrfFailure = (error) =>
+  error.response?.status === 403 &&
+  error.response?.data?.message?.includes('CSRF Protection');
+
+const retryWithFreshCsrfToken = async (error, client) => {
+  const originalRequest = error.config;
+  if (
+    !isCsrfFailure(error) ||
+    !originalRequest ||
+    originalRequest._csrfRetry
+  ) {
+    return null;
+  }
+
+  originalRequest._csrfRetry = true;
+  csrfTokenPromise = null;
+  setCsrfHeader(originalRequest, await getCsrfToken());
+  return client(originalRequest);
 };
 
 /**
@@ -153,7 +214,8 @@ export const uploadFile = async (client, url, file, options = {}) => {
   return await client.post(url, formData, {
     timeout,
     signal,
-    // Note: Do NOT set Content-Type header; Axios will set multipart/form-data with proper boundary
+    headers: { 'Content-Type': undefined },
+    // Clear the instance JSON default so the browser can set the multipart boundary.
     onUploadProgress: (progressEvent) => {
       if (onProgress && progressEvent.total) {
         const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -184,9 +246,9 @@ export const axiosPublic = axios.create({
 });
 
 axiosPublic.interceptors.request.use(
-  (config) => {
+  async (config) => {
     addPendingRequest(config);
-    return config;
+    return attachCsrfHeader(config);
   },
   (error) => Promise.reject(error)
 );
@@ -196,8 +258,14 @@ axiosPublic.interceptors.response.use(
     removePendingRequest(response.config);
     return response;
   },
-  (error) => {
+  async (error) => {
     removePendingRequest(error.config);
+    try {
+      const retryResponse = await retryWithFreshCsrfToken(error, axiosPublic);
+      if (retryResponse) return retryResponse;
+    } catch (csrfError) {
+      return Promise.reject(normalizeError(csrfError));
+    }
     return Promise.reject(normalizeError(error));
   }
 );
@@ -211,7 +279,6 @@ axiosPublic.interceptors.response.use(
 export const axiosPrivate = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
-  withXSRFToken: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -240,22 +307,45 @@ const processQueue = (error, token = null) => {
 };
 
 let inMemoryAccessToken = null;
+let sessionRevocationNotified = false;
 
 export const setAccessToken = (token) => {
   inMemoryAccessToken = token;
+  if (token) {
+    sessionRevocationNotified = false;
+  }
 };
 
 export const getAccessToken = () => inMemoryAccessToken;
 
+const notifyIfAccountSuspended = (error) => {
+  const message = error.response?.data?.message;
+  if (
+    sessionRevocationNotified ||
+    error.response?.status !== 403 ||
+    typeof message !== 'string' ||
+    !message.toLowerCase().includes('suspended by an administrator')
+  ) {
+    return;
+  }
+
+  sessionRevocationNotified = true;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('auth:session-revoked', { detail: { message } })
+    );
+  }
+};
+
 // Private Request Interceptor
 axiosPrivate.interceptors.request.use(
-  (config) => {
+  async (config) => {
     addPendingRequest(config);
     const token = getAccessToken();
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    return config;
+    return attachCsrfHeader(config);
   },
   (error) => Promise.reject(error)
 );
@@ -268,6 +358,7 @@ axiosPrivate.interceptors.response.use(
   },
   async (error) => {
     removePendingRequest(error.config);
+    notifyIfAccountSuspended(error);
 
     const originalRequest = error.config;
 
@@ -276,12 +367,23 @@ axiosPrivate.interceptors.response.use(
       return Promise.reject(normalizeError(error));
     }
 
+    try {
+      const csrfRetryResponse = await retryWithFreshCsrfToken(
+        error,
+        axiosPrivate
+      );
+      if (csrfRetryResponse) return csrfRetryResponse;
+    } catch (csrfError) {
+      return Promise.reject(normalizeError(csrfError));
+    }
+
     // Skip retry on auth endpoints
     if (
       !originalRequest ||
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url?.includes('/auth/register') ||
-      originalRequest.url?.includes('/auth/refresh-token')
+      originalRequest.url?.includes('/auth/refresh-token') ||
+      originalRequest.url?.includes('/auth/me')
     ) {
       return Promise.reject(normalizeError(error));
     }
@@ -325,6 +427,7 @@ axiosPrivate.interceptors.response.use(
         processQueue(new Error('No access token returned'));
         return Promise.reject(normalizeError(error));
       } catch (refreshError) {
+        notifyIfAccountSuspended(refreshError);
         processQueue(refreshError, null);
         setAccessToken(null);
         return Promise.reject(normalizeError(refreshError));
@@ -351,24 +454,6 @@ export const pythonApiClient = axios.create({
 });
 
 pythonApiClient.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(normalizeError(error))
-);
-
-/**
- * ============================================================================
- * 4. n8n AUTONOMOUS AGENT WEBHOOK CLIENT (Timeout: 35s)
- * ============================================================================
- */
-export const webhookClient = axios.create({
-  baseURL: import.meta.env.VITE_AI_AGENT_WEBHOOK_URL || '/webhook',
-  timeout: TIMEOUTS.AI_AGENT,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-webhookClient.interceptors.response.use(
   (response) => response,
   (error) => Promise.reject(normalizeError(error))
 );

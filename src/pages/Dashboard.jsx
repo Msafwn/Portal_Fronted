@@ -1,8 +1,7 @@
-import React from 'react';
 import { useCandidatePortal } from '../context/CandidatePortalContext';
 import { DashboardView } from '../components/dashboard/DashboardView';
 
-export const Dashboard = () => {
+const Dashboard = () => {
   const portalData = useCandidatePortal();
 
   return (

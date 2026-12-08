@@ -1,10 +1,8 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ArrowRight, Building2, CheckCircle2, LayoutDashboard, Compass } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, LayoutDashboard } from 'lucide-react';
 import { AuroraBackground } from '../reactbits/AuroraBackground';
 import { ParticlesBackground } from '../reactbits/ParticlesBackground';
 import { ShinyText } from '../reactbits/ShinyText';
-import { DecryptedText } from '../reactbits/DecryptedText';
 import { useUserPortal } from '../../hooks/useUserPortal';
 
 export const LandingHero = ({ className = '' }) => {
@@ -13,7 +11,6 @@ export const LandingHero = ({ className = '' }) => {
     portalPath,
     portalName,
     PortalIcon,
-    portalLabel,
   } = useUserPortal();
   return (
     <AuroraBackground
@@ -33,17 +30,6 @@ export const LandingHero = ({ className = '' }) => {
 
       <div className="max-w-7xl 2xl:max-w-[1536px] 3xl:max-w-[1920px] 4k:max-w-[2400px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-20 relative z-10">
         <div className="text-center max-w-3xl md:max-w-2xl lg:max-w-3xl 2xl:max-w-4xl 3xl:max-w-5xl 4k:max-w-6xl mx-auto space-y-3 sm:space-y-4 md:space-y-4 lg:space-y-5 2xl:space-y-6 3xl:space-y-8">
-          {/* ReactBits Decrypted Text Badge */}
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 2xl:px-6 2xl:py-2.5 rounded-full text-[11px] sm:text-xs md:text-xs lg:text-sm 2xl:text-base font-bold bg-white border border-blue-200 shadow-2xs text-blue-800">
-            <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 text-blue-600 animate-spin" style={{ animationDuration: '6s' }} />
-            <DecryptedText
-              text="Intelligent Job Recommendation & Role Match System"
-              speed={28}
-              animateOn="mount"
-              className="tracking-tight"
-            />
-          </div>
-
           {/* Main Title with High-Contrast ShinyText */}
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl 2xl:text-7xl 3xl:text-8xl 4k:text-9xl font-extrabold tracking-tight text-slate-900 leading-[1.15] md:leading-[1.12]">
             Stop blind applications.{' '}

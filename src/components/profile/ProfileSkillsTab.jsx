@@ -2,6 +2,7 @@ import React from 'react';
 import { Save } from 'lucide-react';
 import { SkillPicker } from '../ui/SkillPicker';
 import { useProfile } from './ProfileContext';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const ProfileSkillsTab = ({ className = '' }) => {
   const { candidateSkills, handleAddSkill, handleRemoveSkill, handleSave, isSaving } = useProfile();
@@ -34,7 +35,7 @@ export const ProfileSkillsTab = ({ className = '' }) => {
             isSaving ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30'
           }`}
         >
-          <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+          {isSaving ? <CareerLoaderMark className="h-4 w-4" /> : <Save className="w-3.5 h-3.5" />}
           <span>{isSaving ? 'Saving to Database...' : 'Save Skills to Profile'}</span>
         </button>
       </div>

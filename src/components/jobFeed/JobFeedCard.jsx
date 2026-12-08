@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, MapPin, Clock, Zap, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { useJobFeed } from './JobFeedContext';
@@ -56,7 +55,11 @@ export const JobFeedCard = ({ job, className = '' }) => {
           <div className="text-right shrink-0">
             <span className="inline-flex items-center gap-1 2xl:gap-1.5 px-2.5 2xl:px-3.5 py-1 2xl:py-1.5 rounded-xl 2xl:rounded-2xl text-xs 2xl:text-base font-black bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800 border border-emerald-200 shadow-2xs">
               <Zap className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-emerald-600 fill-emerald-600" />
-              <span>{job.matchPercentage}%</span>
+              <span>
+                {typeof job.matchPercentage === 'number'
+                  ? `${job.matchPercentage}%`
+                  : 'Not calculated'}
+              </span>
             </span>
           </div>
         </div>
@@ -69,7 +72,7 @@ export const JobFeedCard = ({ job, className = '' }) => {
           <span>•</span>
           <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-2 2xl:px-2.5 py-0.5 2xl:py-1 rounded-md 2xl:rounded-lg border border-indigo-200/80 text-[11px] 2xl:text-xs">
             <Clock className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-indigo-600" />
-            <span>{job.employmentType || job.jobType || 'Full-Time'}</span>
+            <span>{job.employmentType || job.jobType || 'Type not specified'}</span>
           </span>
           <span>•</span>
           <span className="font-semibold text-slate-700">{job.salary}</span>

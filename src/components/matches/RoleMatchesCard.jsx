@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, MapPin, Zap, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { useRoleMatches } from './RoleMatchesContext';
@@ -8,11 +7,7 @@ export const RoleMatchesCard = ({ job, idx, className = '' }) => {
   if (!job) return null;
 
   const isApplied = appliedJobIds.includes(job.id);
-  const breakdown = job.breakdown || {
-    skillsScore: Math.round(job.matchPercentage * 0.5),
-    experienceScore: Math.round(job.matchPercentage * 0.3),
-    educationScore: Math.round(job.matchPercentage * 0.2),
-  };
+  const breakdown = job.breakdown;
 
   return (
     <div className={`bg-white rounded-2xl 2xl:rounded-3xl border border-slate-200/90 hover:border-blue-400 p-5 2xl:p-7 shadow-2xs hover:shadow-md transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-6 2xl:gap-8 ${className}`}>
@@ -21,10 +16,10 @@ export const RoleMatchesCard = ({ job, idx, className = '' }) => {
           <div>
             <div className="flex items-center gap-2 2xl:gap-3 mb-1">
               <span className="text-[10px] 2xl:text-xs font-bold px-2 2xl:px-3 py-0.5 2xl:py-1 rounded bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
-                Rank #{idx + 1} • {job.department || 'Technology'}
+                Rank #{idx + 1} • {job.department || 'Not specified'}
               </span>
               <span className="text-xs 2xl:text-sm text-slate-400 font-medium">
-                {job.workMode || 'On-site'}
+                {job.workMode || 'Not specified'}
               </span>
             </div>
             <h3 className="text-base 2xl:text-2xl font-bold text-slate-900 leading-tight">
@@ -44,41 +39,57 @@ export const RoleMatchesCard = ({ job, idx, className = '' }) => {
           <div className="text-right shrink-0">
             <span className="inline-flex items-center gap-1.5 2xl:gap-2 px-3 2xl:px-4 py-1.5 2xl:py-2 rounded-xl 2xl:rounded-2xl text-sm 2xl:text-lg font-black bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800 border border-emerald-200 shadow-2xs">
               <Zap className="w-4 h-4 2xl:w-5 2xl:h-5 text-emerald-600 fill-emerald-600" />
-              <span>{job.matchPercentage}%</span>
+              <span>
+                {Number.isFinite(job.matchPercentage)
+                  ? `${job.matchPercentage}%`
+                  : '—'}
+              </span>
             </span>
           </div>
         </div>
 
         <div className="p-2.5 2xl:p-4 rounded-xl 2xl:rounded-2xl bg-slate-50 border border-slate-100 space-y-1 2xl:space-y-2 max-w-2xl 2xl:max-w-4xl">
-          <div className="flex items-center justify-between text-[10px] 2xl:text-xs font-semibold text-slate-600">
-            <span>Algorithm Breakdown:</span>
-            <span className="text-blue-700 font-bold">{job.matchPercentage}/100</span>
-          </div>
-          <div className="w-full bg-slate-200 h-2 2xl:h-2.5 rounded-full overflow-hidden flex">
-            <div
-              style={{ width: `${breakdown.skillsScore || 0}%` }}
-              className="bg-blue-600 h-full"
-            />
-            <div
-              style={{ width: `${breakdown.experienceScore || 0}%` }}
-              className="bg-indigo-500 h-full"
-            />
-            <div
-              style={{ width: `${breakdown.educationScore || 0}%` }}
-              className="bg-teal-500 h-full"
-            />
-          </div>
-          <div className="flex items-center justify-between text-[9px] 2xl:text-xs">
-            <span className="text-blue-700 font-medium">
-              Skills (50%): {breakdown.skillsScore || 0}/50
-            </span>
-            <span className="text-indigo-700 font-medium">
-              Experience (30%): {breakdown.experienceScore || 0}/30
-            </span>
-            <span className="text-teal-700 font-medium">
-              Education (20%): {breakdown.educationScore || 0}/20
-            </span>
-          </div>
+          {breakdown ? (
+            <>
+              <div className="flex items-center justify-between text-[10px] 2xl:text-xs font-semibold text-slate-600">
+                <span>Algorithm Breakdown:</span>
+                <span className="text-blue-700 font-bold">
+                  {Number.isFinite(job.matchPercentage)
+                    ? `${job.matchPercentage}/100`
+                    : 'No score'}
+                </span>
+              </div>
+              <div className="w-full bg-slate-200 h-2 2xl:h-2.5 rounded-full overflow-hidden flex">
+                <div
+                  style={{ width: `${breakdown.skillsScore || 0}%` }}
+                  className="bg-blue-600 h-full"
+                />
+                <div
+                  style={{ width: `${breakdown.experienceScore || 0}%` }}
+                  className="bg-indigo-500 h-full"
+                />
+                <div
+                  style={{ width: `${breakdown.educationScore || 0}%` }}
+                  className="bg-teal-500 h-full"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[9px] 2xl:text-xs">
+                <span className="text-blue-700 font-medium">
+                  Skills (50%): {breakdown.skillsScore || 0}/50
+                </span>
+                <span className="text-indigo-700 font-medium">
+                  Experience (30%): {breakdown.experienceScore || 0}/30
+                </span>
+                <span className="text-teal-700 font-medium">
+                  Education (20%): {breakdown.educationScore || 0}/20
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-slate-500">
+              Score breakdown is unavailable for this role.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 2xl:gap-4 max-w-2xl 2xl:max-w-4xl pt-1">

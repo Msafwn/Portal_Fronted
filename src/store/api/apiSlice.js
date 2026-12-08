@@ -12,9 +12,10 @@ const axiosBaseQuery =
         typeof args === 'string' ? { url: args, method: 'GET' } : args;
       const { url, method = 'GET', body, data, params, headers } = requestConfig;
 
-      isAuthCall = Boolean(
-        url && (url.includes('/auth/login') || url.includes('/auth/register'))
-      );
+      isAuthCall =
+        url.includes('/auth/login') ||
+        url.includes('/auth/register') ||
+        url.includes('/auth/refresh-token');
 
       const client = isAuthCall ? axiosPublic : axiosPrivate;
 

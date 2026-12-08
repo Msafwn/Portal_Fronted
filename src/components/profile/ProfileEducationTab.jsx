@@ -1,6 +1,6 @@
-import React from 'react';
 import { Plus, GraduationCap, Trash2, Save } from 'lucide-react';
 import { useProfile } from './ProfileContext';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const ProfileEducationTab = ({ className = '' }) => {
   const { educationList, profile, setShowEduModal, handleDeleteEducation, handleSave, isSaving } = useProfile();
@@ -57,7 +57,7 @@ export const ProfileEducationTab = ({ className = '' }) => {
 
               <div className="flex items-center gap-2 flex-wrap text-xs text-slate-600 pt-1">
                 <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-medium">
-                  Major: <strong>{edu.field || profile.department}</strong>
+                  Major: <strong>{edu.field || 'Not provided'}</strong>
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold">
                   CGPA: {edu.cgpa}
@@ -66,7 +66,7 @@ export const ProfileEducationTab = ({ className = '' }) => {
                   Graduation: {edu.graduationYear}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                  {edu.status || 'Completed'}
+                  {edu.status || 'Not provided'}
                 </span>
               </div>
             </div>
@@ -96,7 +96,7 @@ export const ProfileEducationTab = ({ className = '' }) => {
             isSaving ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30'
           }`}
         >
-          <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+          {isSaving ? <CareerLoaderMark className="h-4 w-4" /> : <Save className="w-3.5 h-3.5" />}
           <span>{isSaving ? 'Saving to Database...' : 'Save Education to Profile'}</span>
         </button>
       </div>

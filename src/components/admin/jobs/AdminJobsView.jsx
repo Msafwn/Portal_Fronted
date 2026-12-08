@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 import { AdminJobsHeader } from './AdminJobsHeader';
@@ -102,10 +102,8 @@ export const AdminJobsView = () => {
 
   const handleRefresh = async () => {
     try {
-      if (refreshJobs) {
-        await refreshJobs();
-      }
-      toast.success('Live vacancy moderation feed synchronized! 🔄');
+      if (!refreshJobs || !(await refreshJobs())) return;
+      toast.success('Vacancy moderation feed refreshed.');
     } catch {
       toast.error('Could not refresh vacancy feed');
     }

@@ -18,7 +18,7 @@ export const DashboardProvider = ({
   handleApply,
   applicationsList = [],
   nextInterview = null,
-  candidateRole = 'fresh_graduate',
+  candidateRole = '',
   accountRole,
   handleSelectRole,
   roleFilterTab = 'all',
@@ -31,7 +31,7 @@ export const DashboardProvider = ({
         badge: '🎓 Student Portal',
         welcomeSub:
           '🎓 Curated internships and part-time opportunities tailored for your growth.',
-        statLabel: 'Available Internships & Part-Time',
+        statLabel: 'Available Internships & Roles',
         tabs: [
           { label: '📚 All Opportunities', value: 'all' },
           { label: '🎓 Internships', value: 'internship' },
@@ -64,7 +64,12 @@ export const DashboardProvider = ({
     []
   );
 
-  const currentRoleConfig = roleConfig[candidateRole] || roleConfig.fresh_graduate;
+  const currentRoleConfig = roleConfig[candidateRole] || {
+    badge: 'Candidate Portal',
+    welcomeSub: 'Add your candidate role to personalize job recommendations.',
+    statLabel: 'Available Jobs',
+    tabs: [{ label: 'All Opportunities', value: 'all' }],
+  };
   const topRecommendations = jobs.slice(0, 4);
   const recentApplications = applicationsList.slice(0, 2);
 
@@ -99,7 +104,7 @@ export const DashboardProvider = ({
         handleApply,
         applicationsList,
         candidateRole,
-        accountRole: accountRole || profile?.accountRole || (profile?.role === 'professional' ? 'experienced' : profile?.role) || 'student',
+        accountRole: accountRole || profile?.accountRole || (profile?.role === 'professional' ? 'experienced' : profile?.role) || '',
         handleSelectRole,
         roleFilterTab,
         setRoleFilterTab,

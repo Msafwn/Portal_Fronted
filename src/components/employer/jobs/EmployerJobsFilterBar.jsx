@@ -18,6 +18,7 @@ export const EmployerJobsFilterBar = ({
     { label: 'Active', value: 'Active' },
     { label: 'Paused', value: 'Paused' },
     { label: 'Closed', value: 'Closed' },
+    { label: 'Draft', value: 'Draft' },
   ];
 
   const sectorOptions = [

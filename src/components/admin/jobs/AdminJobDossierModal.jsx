@@ -1,22 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   X,
-  Briefcase,
   Building2,
   MapPin,
   CheckCircle2,
-  Clock,
   ShieldAlert,
   Ban,
   Trash2,
-  Sparkles,
-  AlertTriangle,
-  Calendar,
-  DollarSign,
-  Tag,
-  Users,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 export const AdminJobDossierModal = ({
   job,
@@ -79,27 +70,21 @@ export const AdminJobDossierModal = ({
         {/* Modal Header */}
         <div className="p-6 2xl:p-8 3xl:p-9 bg-slate-50 border-b border-slate-200/80 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 2xl:gap-5">
-            {job.companyLogo ? (
-              <img loading="lazy" decoding="async"
-                src={job.companyLogo}
-                alt={job.company}
-                className="w-12 h-12 2xl:w-16 2xl:h-16 3xl:w-20 3xl:h-20 rounded-xl 2xl:rounded-2xl object-cover border border-slate-200 shrink-0 mt-0.5"
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                }}
-              />
-            ) : (
-              <div className="w-12 h-12 2xl:w-16 2xl:h-16 3xl:w-20 3xl:h-20 rounded-xl 2xl:rounded-2xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
-                <Building2 className="w-6 h-6 2xl:w-8 2xl:h-8" />
-              </div>
-            )}
+            <img
+              src={job.companyLogo}
+              alt={job.company}
+              className="w-12 h-12 2xl:w-16 2xl:h-16 3xl:w-20 3xl:h-20 rounded-xl 2xl:rounded-2xl object-cover border border-slate-200 shrink-0 mt-0.5"
+              onError={(e) => {
+                e.target.style.display = 'none';
+              }}
+            />
             <div>
               <div className="flex items-center gap-2 2xl:gap-3 flex-wrap mb-1 2xl:mb-2">
-                <span className="px-2 2xl:px-3 py-0.5 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                  {job.discipline}
+                  <span className="px-2 2xl:px-3 py-0.5 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    {job.discipline || 'Not specified'}
                 </span>
                 <span className="px-2 2xl:px-3 py-0.5 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-bold bg-slate-200 text-slate-700">
-                  {job.jobType}
+                  {job.jobType || 'Not specified'}
                 </span>
                 {job.moderationStatus === 'flagged' && (
                   <span className="px-2 2xl:px-3 py-0.5 2xl:py-1 rounded-full text-[10px] 2xl:text-xs 3xl:text-sm font-extrabold bg-rose-100 text-rose-800 border border-rose-200 animate-pulse">
@@ -120,7 +105,7 @@ export const AdminJobDossierModal = ({
                 <span>{job.company}</span>
                 <span>•</span>
                 <MapPin className="w-3.5 h-3.5 2xl:w-4.5 2xl:h-4.5 text-slate-400" />
-                <span>{job.location}</span>
+                <span>{job.location || 'Not provided'}</span>
               </p>
             </div>
           </div>
@@ -135,61 +120,24 @@ export const AdminJobDossierModal = ({
 
         {/* Modal Scrollable Body */}
         <div className="p-6 2xl:p-8 3xl:p-9 overflow-y-auto space-y-5 2xl:space-y-7 text-xs 2xl:text-sm 3xl:text-base text-slate-700">
-          {/* AI Security & Fraud Detection Banner */}
-          <div
-            className={`p-4 2xl:p-6 rounded-2xl border ${
-              job.moderationStatus === 'flagged' || job.riskScore < 40
-                ? 'bg-rose-50/90 border-rose-200 text-rose-900'
-                : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-1.5 2xl:mb-2.5">
-              <div className="flex items-center gap-1.5 2xl:gap-2 font-extrabold text-xs 2xl:text-base">
-                {job.moderationStatus === 'flagged' || job.riskScore < 40 ? (
-                  <>
-                    <AlertTriangle className="w-4 h-4 2xl:w-5 2xl:h-5 text-rose-600" />
-                    <span>AI Fraud & Scam Sentinel Warning</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 2xl:w-5 2xl:h-5 text-emerald-600" />
-                    <span>AI Authenticity & Safe Verification Pass</span>
-                  </>
-                )}
-              </div>
-              <span className="font-extrabold text-xs 2xl:text-sm px-2 2xl:px-3 py-0.5 2xl:py-1 rounded-md bg-white/80 shadow-2xs">
-                Safety Score: {job.riskScore}%
-              </span>
-            </div>
-            {job.flagReason ? (
-              <p className="text-xs 2xl:text-sm font-semibold text-rose-800 leading-relaxed bg-white/70 p-2.5 2xl:p-3.5 rounded-xl border border-rose-200">
-                🚨 {job.flagReason}
-              </p>
-            ) : (
-              <p className="text-xs 2xl:text-sm text-slate-600">
-                Corporate credentials authenticated. Vacancy description complies with platform non-discrimination and zero-fee policies.
-              </p>
-            )}
-          </div>
-
           {/* Key Vacancy Specifications */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 2xl:gap-4 bg-slate-50 p-3.5 2xl:p-5 rounded-2xl border border-slate-200/80">
             <div>
               <span className="text-[10px] 2xl:text-xs font-bold uppercase text-slate-400 block">Target Role</span>
-              <span className="font-bold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">{job.targetRole}</span>
+              <span className="font-bold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">{job.targetRole || 'Not provided'}</span>
             </div>
             <div>
               <span className="text-[10px] 2xl:text-xs font-bold uppercase text-slate-400 block">Salary Package</span>
-              <span className="font-bold text-blue-700 text-xs 2xl:text-sm 3xl:text-base">{job.salary}</span>
+              <span className="font-bold text-blue-700 text-xs 2xl:text-sm 3xl:text-base">{job.salary || 'Not specified'}</span>
             </div>
             <div>
               <span className="text-[10px] 2xl:text-xs font-bold uppercase text-slate-400 block">Experience Level</span>
-              <span className="font-bold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">{job.experienceLevel}</span>
+              <span className="font-bold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">{job.experienceLevel || 'Not specified'}</span>
             </div>
             <div>
               <span className="text-[10px] 2xl:text-xs font-bold uppercase text-slate-400 block">Applications</span>
               <span className="font-bold text-slate-800 text-xs 2xl:text-sm 3xl:text-base">
-                {job.applicantsCount || 0} ({job.vacancies || 1} Openings)
+                {job.applicantsCount || 0} ({job.vacancies ?? 0} Openings)
               </span>
             </div>
           </div>

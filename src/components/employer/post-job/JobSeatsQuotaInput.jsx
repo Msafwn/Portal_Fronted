@@ -1,10 +1,8 @@
-import React from 'react';
 import {
   Lock,
   Minus,
   Plus,
   Users,
-  EyeOff,
   Sparkles,
 } from 'lucide-react';
 
@@ -17,20 +15,27 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
   ];
 
   const handleIncrement = () => {
-    onChangeSeats(Math.min(99, Number(totalSeats || 1) + 1));
+    const currentSeats = Number(totalSeats);
+    const nextSeats = Number.isInteger(currentSeats) && currentSeats >= 1
+      ? currentSeats + 1
+      : 1;
+    onChangeSeats(Math.min(100, nextSeats));
   };
 
   const handleDecrement = () => {
-    onChangeSeats(Math.max(1, Number(totalSeats || 1) - 1));
+    const currentSeats = Number(totalSeats);
+    if (Number.isInteger(currentSeats) && currentSeats > 1) {
+      onChangeSeats(currentSeats - 1);
+    }
   };
 
   const handleManualChange = (e) => {
-    const val = parseInt(e.target.value, 10);
-    if (isNaN(val)) {
-      onChangeSeats(1);
-    } else {
-      onChangeSeats(Math.max(1, Math.min(100, val)));
+    if (e.target.value === '') {
+      onChangeSeats('');
+      return;
     }
+    const val = Number(e.target.value);
+    if (Number.isFinite(val)) onChangeSeats(val);
   };
 
   return (
@@ -56,21 +61,6 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
         </div>
       </div>
 
-      {/* Prominent Confidential Notice Banner */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0 mt-0.5">
-          <EyeOff className="w-4 h-4" />
-        </div>
-        <div className="space-y-1 min-w-0">
-          <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-            <span>🔒 HR Confidential: Total seats count is strictly visible to internal HR & Recruiters only.</span>
-          </div>
-          <p className="text-[11px] text-amber-800 leading-relaxed">
-            It is 100% hidden from candidates to maximize application volume. Candidates will only see that your organization is actively hiring for this position.
-          </p>
-        </div>
-      </div>
-
       {/* Stepper + Quick Presets Container */}
       <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
         {/* Row 1: Target Headcount Stepper */}
@@ -89,7 +79,7 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
             <button
               type="button"
               onClick={handleDecrement}
-              disabled={totalSeats <= 1}
+              disabled={!Number.isInteger(Number(totalSeats)) || Number(totalSeats) <= 1}
               className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95"
               aria-label="Decrease seats"
             >
@@ -101,6 +91,7 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
                 type="number"
                 min="1"
                 max="100"
+                required
                 value={totalSeats}
                 onChange={handleManualChange}
                 className="w-20 h-9 bg-white text-center font-bold text-base text-slate-900 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all shadow-2xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -110,7 +101,7 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
             <button
               type="button"
               onClick={handleIncrement}
-              disabled={totalSeats >= 100}
+              disabled={Number(totalSeats) >= 100}
               className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95"
               aria-label="Increase seats"
             >
@@ -118,7 +109,7 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
             </button>
 
             <span className="text-xs font-semibold text-slate-600 whitespace-nowrap pl-1">
-              {totalSeats === 1 ? 'Seat' : 'Seats'}
+              {Number(totalSeats) === 1 ? 'Seat' : 'Seats'}
             </span>
           </div>
         </div>
@@ -155,7 +146,9 @@ export const JobSeatsQuotaInput = ({ totalSeats, onChangeSeats }) => {
       <div className="text-[11px] text-slate-500 flex items-center gap-2 px-1">
         <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
         <span className="leading-relaxed">
-          Allocating <strong className="font-semibold text-slate-800">{totalSeats} {totalSeats === 1 ? 'seat' : 'seats'}</strong> will update your company dashboard's seat utilization meter.
+          {totalSeats
+            ? <>Allocating <strong className="font-semibold text-slate-800">{totalSeats} {Number(totalSeats) === 1 ? 'seat' : 'seats'}</strong> will update your company dashboard's seat utilization meter.</>
+            : 'Select the approved headcount for this opening.'}
         </span>
       </div>
     </div>

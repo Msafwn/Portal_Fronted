@@ -1,27 +1,30 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Eye,
   Lock,
-  Building2,
   MapPin,
   Banknote,
   Calendar,
   Briefcase,
   Clock,
   Users,
-  CheckCircle2,
-  Sparkles,
   ShieldCheck,
   Send,
+  Building2,
 } from 'lucide-react';
 
 export const JobPostLivePreview = ({
   jobData,
-  companyName = 'Company',
-  companyLogo = 'CO',
+  companyName = '',
+  companyLogo = '',
   companyLocation = '',
 }) => {
   const [previewTab, setPreviewTab] = useState('candidate'); // 'candidate' | 'recruiter'
+  const totalSeats = Number(jobData.totalSeats) > 0 ? jobData.totalSeats : 'Not specified';
+  const experienceRequired =
+    jobData.experienceRequired !== '' && jobData.experienceRequired != null
+      ? jobData.experienceRequired
+      : 'Not specified';
 
   const roleLabels = {
     student: '🎓 Student / Internship',
@@ -36,7 +39,7 @@ export const JobPostLivePreview = ({
   };
 
   const formatDeadline = (dateStr) => {
-    if (!dateStr) return 'Nov 15, 2026';
+    if (!dateStr) return 'Not specified';
     try {
       const parts = dateStr.split('-');
       if (parts.length === 3) {
@@ -59,9 +62,9 @@ export const JobPostLivePreview = ({
       {/* Top Bar with Live Preview Tabs */}
       <div className="p-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
           <span className="text-xs font-bold text-slate-800 tracking-wide uppercase">
-            Live Preview Monitor
+            Job Preview
           </span>
         </div>
 
@@ -100,18 +103,6 @@ export const JobPostLivePreview = ({
         {/* ================= Candidate Public View ================= */}
         {previewTab === 'candidate' && (
           <div className="space-y-4">
-            {/* Candidate Transparency Guarantee */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-              <span className="flex items-center gap-1.5 font-medium">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                <span>Candidate public card experience</span>
-              </span>
-              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Quota Protected (100% Hidden)
-              </span>
-            </div>
-
             {/* Candidate Job Card */}
             <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3.5">
               {/* Header: Logo, Badges, Title & Company */}
@@ -119,13 +110,13 @@ export const JobPostLivePreview = ({
                 {/* Row 1: Logo & Status Badge */}
                 <div className="flex items-center justify-between">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-sm shadow-xs shrink-0">
-                    {companyLogo}
+                    {companyLogo || <Building2 className="w-5 h-5" />}
                   </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      Actively Hiring
+                      Unpublished Preview
                     </span>
                     {roleLabels[jobData.targetRole] && (
                       <span
@@ -142,15 +133,15 @@ export const JobPostLivePreview = ({
                 {/* Row 2: Title & Company - 100% Full Width (Never squished) */}
                 <div>
                   <h3 className="text-base font-bold text-slate-900 leading-snug">
-                    {jobData.title || 'Associate Full Stack Engineer'}
+                    {jobData.title || 'Job title not entered'}
                   </h3>
                   <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-600 flex-wrap">
                     <span className="font-semibold text-slate-800">
-                      {companyName}
+                      {companyName || 'Company name not set'}
                     </span>
                     <span className="text-slate-300">•</span>
                     <span className="text-slate-500 font-medium">
-                      {jobData.department || 'Engineering'}
+                      {jobData.department || 'Department not selected'}
                     </span>
                   </div>
                 </div>
@@ -160,19 +151,19 @@ export const JobPostLivePreview = ({
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-medium">
                   <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>{jobData.location || companyLocation}</span>
+                  <span>{jobData.location || companyLocation || 'Location not set'}</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-medium">
                   <Briefcase className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>{jobData.workMode || 'Hybrid'}</span>
+                  <span>{jobData.workMode || 'Work mode not selected'}</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50/90 border border-indigo-200 text-indigo-800 font-semibold">
                   <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>{jobData.employmentType || 'Full-Time'}</span>
+                  <span>{jobData.employmentType || 'Employment type not selected'}</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-emerald-800 font-bold">
                   <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>{jobData.salary || 'Competitive'}</span>
+                  <span>{jobData.salary || 'Not specified'}</span>
                 </div>
               </div>
 
@@ -180,7 +171,7 @@ export const JobPostLivePreview = ({
               <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200">
                 <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                   {jobData.overview ||
-                    'Provide a compelling overview of this role to attract high-caliber candidates through the AI recommendation feed...'}
+                    'Add a job overview to preview the candidate-facing description.'}
                 </p>
               </div>
 
@@ -205,7 +196,7 @@ export const JobPostLivePreview = ({
                 </div>
               </div>
 
-              {/* Action Button Mock */}
+              {/* Candidate action preview */}
               <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                 <span className="text-[11px] text-slate-500 flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -223,7 +214,7 @@ export const JobPostLivePreview = ({
                   className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs opacity-90 cursor-default whitespace-nowrap shrink-0"
                 >
                   <Send className="w-3 h-3" />
-                  <span>Apply with AI</span>
+                  <span>Apply</span>
                 </button>
               </div>
             </div>
@@ -252,20 +243,22 @@ export const JobPostLivePreview = ({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[10px] text-amber-700 font-mono uppercase font-bold tracking-wider mb-1">
-                    INTERNAL REQ #{(jobData.title || 'ROLE').substring(0, 4).toUpperCase()}-2026
+                    Job record preview
                   </div>
                   <h3 className="text-base font-bold text-slate-900">
                     {jobData.title || 'Untitled Role'}
                   </h3>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    {jobData.department} • {jobData.location || companyLocation}
+                    {[jobData.department, jobData.location || companyLocation]
+                      .filter(Boolean)
+                      .join(' • ') || 'Job details not entered'}
                   </div>
                 </div>
 
                 {/* Prominent Private HR Indicator */}
                 <div className="bg-amber-50 text-amber-800 border border-amber-200/90 font-semibold px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 shadow-2xs shrink-0">
                   <Users className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Total Seats: {jobData.totalSeats || 1}</span>
+                  <span>Total Seats: {totalSeats}</span>
                 </div>
               </div>
 
@@ -276,8 +269,8 @@ export const JobPostLivePreview = ({
                     Headcount Quota
                   </div>
                   <div className="text-lg font-extrabold text-amber-800 mt-0.5 flex items-baseline gap-1">
-                    <span>{jobData.totalSeats || 1}</span>
-                    <span className="text-[11px] font-normal text-slate-500">Open Vacancies</span>
+                    <span>{totalSeats}</span>
+                    <span className="text-[11px] font-normal text-slate-500">Target seats</span>
                   </div>
                   <div className="text-[10px] text-slate-400 mt-1">
                     Hidden from public feed
@@ -286,13 +279,13 @@ export const JobPostLivePreview = ({
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-[10px] text-slate-500 font-bold uppercase">
-                    Role Match Engine
+                    Profile matching target
                   </div>
                   <div className="text-xs font-bold text-blue-700 mt-1">
-                    {roleLabels[jobData.targetRole]}
+                    {roleLabels[jobData.targetRole] || 'No target selected'}
                   </div>
                   <div className="text-[10px] text-slate-400 mt-1">
-                    Exp: {jobData.experienceRequired || '0'} yrs baseline
+                    Exp: {experienceRequired} yrs baseline
                   </div>
                 </div>
               </div>
@@ -320,7 +313,7 @@ export const JobPostLivePreview = ({
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Status: Ready for Instant Publishing</span>
+                  <span>Preview only · not published</span>
                 </span>
                 <span className="text-amber-700 font-mono text-[10px] font-bold">
                   CONFIDENTIAL HR METRICS

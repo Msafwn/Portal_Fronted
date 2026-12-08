@@ -5,9 +5,9 @@ import { toast } from 'react-hot-toast';
 export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
   const [formData, setFormData] = useState({
     title: '',
-    department: 'Computer Science & IT',
-    roleTarget: 'Entry-Level',
-    totalSeats: 2,
+    department: '',
+    roleTarget: '',
+    totalSeats: '',
     location: '',
     salary: '',
     deadline: '',
@@ -16,34 +16,47 @@ export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
 
   useEffect(() => {
     if (job) {
+      const deadlineDate = job.deadline ? new Date(job.deadline) : null;
       setFormData({
         title: job.title || '',
-        department: job.department || 'Computer Science & IT',
-        roleTarget: job.roleTarget || 'Entry-Level',
-        totalSeats: job.totalSeats || 2,
+        department: job.department || '',
+        roleTarget: job.roleTarget || '',
+        totalSeats: job.totalSeats ?? '',
         location: job.location || '',
         salary: job.salary || '',
-        deadline: job.deadline || '',
-        status: job.status || 'Active',
+        deadline: deadlineDate && !Number.isNaN(deadlineDate.getTime())
+          ? deadlineDate.toISOString().slice(0, 10)
+          : '',
+        status: job.status || '',
       });
     }
   }, [job]);
 
   if (!isOpen || !job) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) {
       toast.error('Job Title is required');
       return;
     }
+    const totalSeats = Number(formData.totalSeats);
+    const minimumSeats = Math.max(1, Number(job.filledSeats) || 0);
+    if (!Number.isInteger(totalSeats) || totalSeats < minimumSeats || totalSeats > 100) {
+      toast.error(`Total seats must be an integer between ${minimumSeats} and 100`);
+      return;
+    }
 
-    onSave(job.id, {
-      ...formData,
-      totalSeats: Number(formData.totalSeats) || 1,
-    });
-    toast.success(`Job "${formData.title}" updated successfully!`);
-    onClose();
+    try {
+      await onSave(job.id, {
+        ...formData,
+        totalSeats,
+      });
+      toast.success(`Job "${formData.title}" updated successfully!`);
+      onClose();
+    } catch {
+      // The save handler reports the API error.
+    }
   };
 
   return (
@@ -98,6 +111,7 @@ export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
                 onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                 className="w-full px-3.5 py-2 2xl:px-4 2xl:py-3 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800 cursor-pointer"
               >
+                <option value="">Not specified</option>
                 <option value="Computer Science & IT">Computer Science & IT</option>
                 <option value="Medical & Healthcare">Medical & Healthcare</option>
                 <option value="Engineering & Construction">Engineering & Construction</option>
@@ -115,6 +129,7 @@ export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
                 onChange={(e) => setFormData({ ...formData, roleTarget: e.target.value })}
                 className="w-full px-3.5 py-2 2xl:px-4 2xl:py-3 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800 cursor-pointer"
               >
+                <option value="">Not specified</option>
                 <option value="Internship">🎓 Internship</option>
                 <option value="Entry-Level">🚀 Entry-Level</option>
                 <option value="Experienced">💼 Experienced</option>
@@ -131,8 +146,9 @@ export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
               </label>
               <input
                 type="number"
-                min="1"
-                max="50"
+                required
+                min={Math.max(1, Number(job.filledSeats) || 0)}
+                max="100"
                 value={formData.totalSeats}
                 onChange={(e) => setFormData({ ...formData, totalSeats: e.target.value })}
                 className="w-full px-3.5 py-2 2xl:px-4 2xl:py-3 rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800"
@@ -152,6 +168,7 @@ export const EmployerJobEditModal = ({ isOpen, onClose, job, onSave }) => {
                 <option value="Active">🟢 Active (Accepting)</option>
                 <option value="Paused">🟡 Paused (On Hold)</option>
                 <option value="Closed">🔴 Closed (Filled/Archived)</option>
+                <option value="Draft">📝 Draft</option>
               </select>
             </div>
           </div>

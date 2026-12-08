@@ -73,13 +73,13 @@ export const exportLoginHistoryToCsv = (history, filename = 'SmartCareerAI_Login
     h.id || '',
     `"${(h.user || '').replace(/"/g, '""')}"`,
     h.role || '',
-    h.loginTime || '',
-    h.duration || '',
+    h.timestamp || h.loginTime || '',
+    h.duration || 'Not recorded',
     h.status || '',
     h.ipAddress || '',
     h.location || '',
     `"${(h.device || '').replace(/"/g, '""')}"`,
-    h.mfaStatus || 'Verified',
+    h.mfaStatus || 'Not recorded',
   ]);
 
   const csvContent = [

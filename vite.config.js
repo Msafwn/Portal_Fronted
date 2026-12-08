@@ -11,11 +11,6 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      '/webhook': {
-        target: 'http://127.0.0.1:5678',
-        changeOrigin: true,
-        secure: false,
-      },
       '/pyapi': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,

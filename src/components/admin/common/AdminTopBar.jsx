@@ -8,16 +8,15 @@ import {
   ChevronDown,
   LogOut,
   Building2,
-  Cpu,
   ShieldAlert,
   Sparkles,
+  CircleUserRound,
 } from 'lucide-react';
 import { useAdminPortal } from '../../../context/AdminPortalContext';
 
 export const AdminTopBar = () => {
   const {
     adminProfile,
-    kpis,
     notifications,
     setSidebarOpen,
     searchQuery,
@@ -28,6 +27,7 @@ export const AdminTopBar = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const isTopLevelAdmin = ['admin', 'super_admin'].includes(adminProfile.roleKey);
 
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-2.5 sm:px-6 lg:px-8 2xl:px-12 3xl:px-14 h-16 2xl:h-20 3xl:h-24 shadow-2xs">
@@ -61,6 +61,7 @@ export const AdminTopBar = () => {
 
         {/* Right: Notifications & Profile */}
         <div className="flex items-center gap-1.5 sm:gap-3 2xl:gap-4 shrink-0">
+
           {/* Admin Notification Bell */}
           <div className="relative">
             <button
@@ -90,22 +91,16 @@ export const AdminTopBar = () => {
                     </span>
                   </div>
                   <div className="space-y-1.5 2xl:space-y-2 text-xs 2xl:text-sm max-h-64 2xl:max-h-80 overflow-y-auto">
-                    {notifications.length === 0 ? (
-                      <div className="py-6 text-center text-slate-400 text-xs 2xl:text-sm">
-                        No new administrative notifications
+                    {notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className="p-2 2xl:p-3 rounded-xl 2xl:rounded-2xl bg-slate-50 border border-slate-100 hover:bg-blue-50/50 transition-colors"
+                      >
+                        <p className="font-semibold text-slate-900 text-xs 2xl:text-sm">{n.title}</p>
+                        <p className="text-[11px] 2xl:text-xs text-slate-500 mt-0.5 leading-snug">{n.message}</p>
+                        <span className="text-[10px] 2xl:text-xs text-slate-400 mt-1 block">{n.time}</span>
                       </div>
-                    ) : (
-                      notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          className="p-2 2xl:p-3 rounded-xl 2xl:rounded-2xl bg-slate-50 border border-slate-100 hover:bg-blue-50/50 transition-colors"
-                        >
-                          <p className="font-semibold text-slate-900 text-xs 2xl:text-sm">{n.title}</p>
-                          <p className="text-[11px] 2xl:text-xs text-slate-500 mt-0.5 leading-snug">{n.message}</p>
-                          <span className="text-[10px] 2xl:text-xs text-slate-400 mt-1 block">{n.time}</span>
-                        </div>
-                      ))
-                    )}
+                    ))}
                   </div>
                 </div>
               </>
@@ -122,7 +117,7 @@ export const AdminTopBar = () => {
             >
               <div className="relative shrink-0">
                 {adminProfile.avatar ? (
-                  <img loading="lazy" decoding="async"
+                  <img
                     src={adminProfile.avatar}
                     alt={adminProfile.name}
                     className="w-7 h-7 2xl:w-9 2xl:h-9 rounded-lg 2xl:rounded-xl object-cover shadow-xs border border-white"
@@ -172,6 +167,17 @@ export const AdminTopBar = () => {
                   {/* Navigation Items */}
                   <div className="py-1">
                     <Link
+                      to="/admin/profile"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs 2xl:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                    >
+                      <CircleUserRound className="w-4 h-4 text-slate-400" />
+                      <span>Admin Profile & Settings</span>
+                    </Link>
+
+                    {isTopLevelAdmin && (
+                      <>
+                    <Link
                       to="/employer/dashboard"
                       onClick={() => setUserDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs 2xl:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
@@ -197,6 +203,8 @@ export const AdminTopBar = () => {
                       <ShieldAlert className="w-4 h-4 text-slate-400" />
                       <span>Security & Audit Logs</span>
                     </Link>
+                      </>
+                    )}
                   </div>
 
                   {/* Sign Out Action */}

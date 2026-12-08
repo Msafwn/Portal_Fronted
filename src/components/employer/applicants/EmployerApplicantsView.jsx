@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useEmployerPortal } from '../../../context/EmployerPortalContext';
 import { EmployerApplicantsHeader } from './EmployerApplicantsHeader';
@@ -7,7 +7,7 @@ import { EmployerApplicantsFilterBar } from './EmployerApplicantsFilterBar';
 import { EmployerApplicantCard } from './EmployerApplicantCard';
 import { ScheduleInterviewModal } from './ScheduleInterviewModal';
 import { ApplicantProfileModal } from './ApplicantProfileModal';
-import { Users, Sparkles, Filter } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { Pagination } from '../../common/Pagination';
 
 export const EmployerApplicantsView = () => {
@@ -20,8 +20,8 @@ export const EmployerApplicantsView = () => {
     jobs,
     handleUpdateApplicantStatus,
     handleScheduleInterview,
-    handleRunAiAtsEvaluation,
   } = useEmployerPortal();
+  const evaluatedApplicants = applicants;
 
   // Filters & Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,14 +55,14 @@ export const EmployerApplicantsView = () => {
 
   // Filter and Sort Logic
   const filteredAndSortedApplicants = useMemo(() => {
-    let result = applicants.filter((app) => {
+    let result = evaluatedApplicants.filter((app) => {
       // 1. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const nameMatch = app.name?.toLowerCase().includes(q);
         const roleMatch = app.appliedJobTitle?.toLowerCase().includes(q);
         const eduMatch = app.education?.toLowerCase().includes(q);
-        const skillsMatch = app.matchedSkills?.some((s) => s.toLowerCase().includes(q));
+        const skillsMatch = app.atsMatchedSkills?.some((s) => s.toLowerCase().includes(q));
 
         if (!nameMatch && !roleMatch && !eduMatch && !skillsMatch) return false;
       }
@@ -79,7 +79,7 @@ export const EmployerApplicantsView = () => {
 
       // 4. Match Score Filter
       if (minMatchFilter > 0) {
-        if ((app.matchScore || 0) < minMatchFilter) return false;
+        if ((app.atsMatchScore || 0) < minMatchFilter) return false;
       }
 
       return true;
@@ -88,7 +88,7 @@ export const EmployerApplicantsView = () => {
     // Sorting
     result.sort((a, b) => {
       if (sortBy === 'match_desc') {
-        return (b.matchScore || 0) - (a.matchScore || 0); // Highest match on top!
+        return (b.atsMatchScore || 0) - (a.atsMatchScore || 0);
       }
       if (sortBy === 'name_asc') {
         return (a.name || '').localeCompare(b.name || '');
@@ -96,11 +96,11 @@ export const EmployerApplicantsView = () => {
       if (sortBy === 'newest') {
         return (b.id || '').localeCompare(a.id || '');
       }
-      return (b.matchScore || 0) - (a.matchScore || 0);
+      return (b.atsMatchScore || 0) - (a.atsMatchScore || 0);
     });
 
     return result;
-  }, [applicants, searchQuery, selectedJobId, statusFilter, minMatchFilter, sortBy]);
+  }, [evaluatedApplicants, searchQuery, selectedJobId, statusFilter, minMatchFilter, sortBy]);
 
   const handleToggleShortlist = (applicantId) => {
     const target = applicants.find((a) => a.id === applicantId);
@@ -131,8 +131,6 @@ export const EmployerApplicantsView = () => {
     <div className="space-y-6 2xl:space-y-8 3xl:space-y-10 animate-in fade-in duration-200">
       {/* 1. Header with Breadcrumbs & Action CTAs */}
       <EmployerApplicantsHeader
-        totalApplicants={applicants.length}
-        highMatchCount={applicants.filter((a) => (a.matchScore || 0) >= 80).length}
         activeJobFilterTitle={activeJob?.title || null}
         onClearJobFilter={handleClearJobFilter}
         applicants={filteredAndSortedApplicants}
@@ -140,7 +138,7 @@ export const EmployerApplicantsView = () => {
       />
 
       {/* 2. Key Metrics Overview */}
-      <EmployerApplicantsStats applicants={applicants} />
+      <EmployerApplicantsStats applicants={evaluatedApplicants} />
 
       {/* 3. Search, Filter Bar & Sort Controls */}
       <EmployerApplicantsFilterBar
@@ -195,7 +193,7 @@ export const EmployerApplicantsView = () => {
             No Candidates Match Your Filters
           </h3>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-6">
-            We couldn't find any applicants matching your selected vacancy, status, or AI compatibility threshold.
+            No applicants match the selected vacancy, status, or profile skill-match threshold.
           </p>
           <button
             onClick={() => {
@@ -228,16 +226,6 @@ export const EmployerApplicantsView = () => {
         onShortlist={handleToggleShortlist}
         onScheduleClick={(app) => setScheduleApplicant(app)}
         onReject={handleRejectApplicant}
-        onRunAiAudit={async (id) => {
-          if (handleRunAiAtsEvaluation) {
-            await handleRunAiAtsEvaluation(id);
-            setProfileApplicant((prev) => {
-              if (!prev) return prev;
-              const updated = applicants.find((a) => a.id === id);
-              return updated || prev;
-            });
-          }
-        }}
       />
     </div>
   );

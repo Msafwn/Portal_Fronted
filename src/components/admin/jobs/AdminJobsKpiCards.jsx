@@ -1,5 +1,5 @@
 import React from 'react';
-import { Briefcase, CheckCircle2, Clock, ShieldAlert, Users, AlertTriangle } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, ShieldAlert, Users } from 'lucide-react';
 
 export const AdminJobsKpiCards = ({ jobs = [] }) => {
   const total = jobs.length;
@@ -12,7 +12,7 @@ export const AdminJobsKpiCards = ({ jobs = [] }) => {
     {
       label: 'Total Vacancies',
       value: total,
-      sub: 'Across 4 faculties',
+      sub: 'Across all departments',
       icon: Briefcase,
       color: 'blue',
       border: 'border-blue-200/60',

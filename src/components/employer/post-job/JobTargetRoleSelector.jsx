@@ -61,12 +61,12 @@ export const JobTargetRoleSelector = ({
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-0.5 truncate">
-            Select the career stage to fine-tune the AI Candidate Matching algorithm.
+            Select the career stage this vacancy is intended for.
           </p>
         </div>
 
         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0 whitespace-nowrap">
-          AI Role Engine Active
+          Role target
         </span>
       </div>
 

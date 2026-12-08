@@ -1,5 +1,6 @@
 import React from 'react';
 import toast, { Toaster as HotToaster } from 'react-hot-toast';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 export const notify = {
   success: (message, options = {}) => {
@@ -23,6 +24,7 @@ export const notify = {
   },
   loading: (message, options = {}) => {
     return toast.loading(message, {
+      icon: <CareerLoaderMark className="h-5 w-5" />,
       ...options,
     });
   },

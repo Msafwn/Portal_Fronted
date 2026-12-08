@@ -1,5 +1,4 @@
-import React from 'react';
-import { Building2, MapPin, Clock, Zap, ShieldCheck, CheckCircle2, Send } from 'lucide-react';
+import { Building2, MapPin, Clock, ShieldCheck, CheckCircle2, Send } from 'lucide-react';
 import { useJobDetails } from './JobDetailsContext';
 
 export const JobDetailsHeaderCard = ({ className = '' }) => {
@@ -10,10 +9,10 @@ export const JobDetailsHeaderCard = ({ className = '' }) => {
     <div className={`bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs ${className}`}>
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-slate-100">
         <div className="space-y-2">
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider block">
+          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">
             {job.department || 'Technology'} • {job.employmentType || job.jobType || 'Full-Time'}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
             {job.title}
           </h1>
           <p className="text-sm text-slate-600 flex items-center gap-2.5 flex-wrap">
@@ -39,11 +38,7 @@ export const JobDetailsHeaderCard = ({ className = '' }) => {
         </div>
 
         <div className="flex md:flex-col items-center md:items-end justify-between md:justify-start gap-3 shrink-0">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-base font-black bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800 border border-emerald-200 shadow-2xs">
-            <Zap className="w-5 h-5 text-emerald-600 fill-emerald-600" />
-            <span>{job.matchPercentage}% AI Match</span>
-          </div>
-          <span className="text-base font-black text-slate-900">{job.salary}</span>
+          <span className="text-sm font-normal text-slate-900">{job.salary}</span>
         </div>
       </div>
 
@@ -57,7 +52,7 @@ export const JobDetailsHeaderCard = ({ className = '' }) => {
           type="button"
           onClick={() => handleApply && handleApply(job)}
           disabled={isApplied}
-          className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold transition-all ${
             isApplied
               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
               : 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/30 cursor-pointer'

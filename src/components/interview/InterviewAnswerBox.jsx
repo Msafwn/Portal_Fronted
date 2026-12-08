@@ -2,12 +2,10 @@ import React, { useState, useEffect, useActionState } from 'react';
 import {
   Send,
   Sparkles,
-  BookOpen,
   RotateCcw,
   FileText,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
+import { CareerLoaderMark } from '../common/PageLoader';
 
 const InterviewAnswerBox = ({
   question,
@@ -17,7 +15,6 @@ const InterviewAnswerBox = ({
   feedback = null,
 }) => {
   const [answer, setAnswer] = useState(savedAnswer || '');
-  const [showIdealAnswer, setShowIdealAnswer] = useState(false);
 
   // React 19: useActionState for interview answer submission action
   const [submissionState, submitAction, isSubmittingAction] = useActionState(
@@ -32,20 +29,9 @@ const InterviewAnswerBox = ({
   // Sync when question changes
   useEffect(() => {
     setAnswer(savedAnswer || '');
-    setShowIdealAnswer(false);
   }, [question?.id, savedAnswer]);
 
   const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0;
-
-  const insertTemplate = () => {
-    if (question.type === 'Behavioral') {
-      const template = `Situation: At my previous project...\nTask: My responsibility was to...\nAction: I took the lead to...\nResult: Consequently, the project delivered...`;
-      setAnswer((prev) => (prev ? `${prev}\n\n${template}` : template));
-    } else {
-      const template = `1. Core Definition:\n2. Architectural Workflow:\n3. Key Trade-offs / Performance Impact:`;
-      setAnswer((prev) => (prev ? `${prev}\n\n${template}` : template));
-    }
-  };
 
   const handleSubmit = (e) => {
     if (e) e.preventDefault();
@@ -60,17 +46,6 @@ const InterviewAnswerBox = ({
           <FileText className="w-4 h-4 text-blue-600" />
           Your Response / Solution
         </label>
-
-        <div className="flex items-center gap-2">
-          {/* STAR / Structure Template insert button */}
-          <button
-            type="button"
-            onClick={insertTemplate}
-            className="text-[11px] font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/70 transition-colors flex items-center gap-1 cursor-pointer"
-          >
-            <span>+ Insert {question.type === 'Behavioral' ? 'STAR' : 'Structure'} Outline</span>
-          </button>
-        </div>
       </div>
 
       {/* Answer Text Area */}
@@ -79,7 +54,7 @@ const InterviewAnswerBox = ({
           rows={7}
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
-          placeholder={`Type or dictate your answer for Question ${question.id}... Be clear, mention specific engineering mechanisms, and support with concrete examples.`}
+          placeholder={`Type your answer for Question ${question.id}... Be clear, mention specific engineering mechanisms, and support with concrete examples.`}
           className="w-full text-sm text-slate-800 p-4 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 bg-slate-50/50 hover:bg-white focus:bg-white transition-all resize-y leading-relaxed"
         />
 
@@ -90,17 +65,7 @@ const InterviewAnswerBox = ({
       </div>
 
       {/* Action Footer */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-        {/* Toggle Ideal Answer */}
-        <button
-          type="button"
-          onClick={() => setShowIdealAnswer(!showIdealAnswer)}
-          className="text-xs font-semibold text-purple-600 hover:text-purple-700 flex items-center gap-1.5 cursor-pointer py-1"
-        >
-          {showIdealAnswer ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          <span>{showIdealAnswer ? 'Hide Ideal AI Answer' : 'View Ideal AI Answer'}</span>
-        </button>
-
+      <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
         {/* Submit Button */}
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           {feedback && (
@@ -123,7 +88,7 @@ const InterviewAnswerBox = ({
           >
             {isEvaluating || isSubmittingAction ? (
               <>
-                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <CareerLoaderMark className="h-4 w-4" />
                 <span>AI Scoring in Progress...</span>
               </>
             ) : (
@@ -136,19 +101,6 @@ const InterviewAnswerBox = ({
           </button>
         </div>
       </div>
-
-      {/* Model Answer Preview Accordion */}
-      {showIdealAnswer && question.idealAnswer && (
-        <div className="mt-4 p-5 rounded-2xl bg-gradient-to-br from-purple-50/70 to-indigo-50/70 border border-purple-200/80 text-purple-950 space-y-2 animate-fade-in">
-          <div className="flex items-center gap-2 text-xs font-bold text-purple-800">
-            <BookOpen className="w-4 h-4 text-purple-600" />
-            <span>Benchmark Ideal Answer (Staff Engineer Standard)</span>
-          </div>
-          <p className="text-xs text-purple-900/90 leading-relaxed font-sans">
-            {question.idealAnswer}
-          </p>
-        </div>
-      )}
     </div>
   );
 };

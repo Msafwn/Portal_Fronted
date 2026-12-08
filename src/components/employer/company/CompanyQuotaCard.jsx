@@ -3,13 +3,12 @@ import { Shield } from 'lucide-react';
 
 export const CompanyQuotaCard = ({
   totalSeatsQuota = 0,
-  filledSeatsCount = 0,
+  acceptedApplicationsCount = 0,
   onChangeQuota,
 }) => {
-  const numericQuota = totalSeatsQuota === '' ? 0 : Math.max(0, Number(totalSeatsQuota) || 0);
-  const openSeats = Math.max(0, numericQuota - filledSeatsCount);
-  const utilizationPct = numericQuota > 0
-    ? Math.min(100, Math.round((filledSeatsCount / numericQuota) * 100))
+  const openSeats = Math.max(0, totalSeatsQuota - acceptedApplicationsCount);
+  const utilizationPct = totalSeatsQuota > 0
+    ? Math.min(100, Math.round((acceptedApplicationsCount / totalSeatsQuota) * 100))
     : 0;
 
   return (
@@ -40,25 +39,25 @@ export const CompanyQuotaCard = ({
             Total Allocated Quota
           </span>
           <div className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl font-black text-slate-900">
-            {numericQuota} Seats
+            {totalSeatsQuota} Seats
           </div>
         </div>
 
         <div className="p-3.5 2xl:p-5 rounded-xl 2xl:rounded-2xl bg-slate-50/80 border border-slate-200/60">
           <span className="text-xs 2xl:text-sm 3xl:text-base font-semibold text-slate-500 block mb-0.5 2xl:mb-1">
-            Seats Currently Filled
+            Accepted Applications
           </span>
           <div className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl font-black text-blue-600">
-            {filledSeatsCount} Hired
+            {acceptedApplicationsCount} Accepted
           </div>
         </div>
 
         <div className="p-3.5 2xl:p-5 rounded-xl 2xl:rounded-2xl bg-slate-50/80 border border-slate-200/60">
           <span className="text-xs 2xl:text-sm 3xl:text-base font-semibold text-slate-500 block mb-0.5 2xl:mb-1">
-            Available Openings
+            Remaining Quota
           </span>
           <div className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl font-black text-emerald-600">
-            {openSeats} Open
+            {openSeats} Remaining
           </div>
         </div>
       </div>
@@ -66,7 +65,7 @@ export const CompanyQuotaCard = ({
       {/* Utilization Bar */}
       <div className="space-y-2 2xl:space-y-3 pt-2">
         <div className="flex items-center justify-between text-xs 2xl:text-sm 3xl:text-base font-semibold">
-          <span className="text-slate-700">Company Capacity Utilization</span>
+          <span className="text-slate-700">Accepted applications against company quota</span>
           <span className="text-blue-600 font-bold">{utilizationPct}% utilized</span>
         </div>
         <div className="w-full bg-slate-100 h-2.5 2xl:h-3.5 rounded-full overflow-hidden border border-slate-200">
@@ -90,24 +89,10 @@ export const CompanyQuotaCard = ({
           <label className="text-xs 2xl:text-sm font-semibold text-slate-600">Total Seats:</label>
           <input
             type="number"
-            min={filledSeatsCount}
-            max="1000"
+            min={acceptedApplicationsCount}
+            max="100"
             value={totalSeatsQuota}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (raw === '') {
-                onChangeQuota('');
-                return;
-              }
-              const parsed = parseInt(raw, 10);
-              if (!isNaN(parsed)) {
-                onChangeQuota(Math.min(1000, Math.max(0, parsed)));
-              }
-            }}
-            onBlur={() => {
-              const clamped = Math.max(filledSeatsCount, Number(totalSeatsQuota) || 0);
-              onChangeQuota(clamped);
-            }}
+            onChange={(e) => onChangeQuota(Math.max(acceptedApplicationsCount, parseInt(e.target.value, 10) || 1))}
             className="w-20 2xl:w-24 px-3 py-1.5 2xl:px-4 2xl:py-2 text-center rounded-xl 2xl:rounded-2xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>

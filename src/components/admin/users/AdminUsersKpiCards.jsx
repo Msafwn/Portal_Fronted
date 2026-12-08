@@ -1,5 +1,4 @@
-import React from 'react';
-import { Users, GraduationCap, Briefcase, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Users, GraduationCap, Briefcase, ShieldAlert } from 'lucide-react';
 
 export const AdminUsersKpiCards = ({ candidates }) => {
   const total = candidates.length;
@@ -57,50 +56,50 @@ export const AdminUsersKpiCards = ({ candidates }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 2xl:gap-6 3xl:gap-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 2xl:gap-4">
       {cards.map((card, idx) => {
         const Icon = card.icon;
         return (
           <div
             key={idx}
-            className="p-4 sm:p-5 2xl:p-7 3xl:p-8 rounded-2xl 2xl:rounded-3xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between"
+            className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between"
           >
             <div>
-              <div className="flex items-center justify-between gap-2 mb-3 2xl:mb-4 min-w-0">
+              <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
                 <span
-                  className="text-[11px] 2xl:text-xs 3xl:text-sm font-semibold text-slate-500 uppercase tracking-normal truncate whitespace-nowrap min-w-0"
+                  className="text-[11px] 2xl:text-xs font-semibold text-slate-500 uppercase tracking-normal truncate whitespace-nowrap min-w-0"
                   title={card.title}
                 >
                   {card.title}
                 </span>
                 <div
-                  className={`w-8 h-8 2xl:w-11 2xl:h-11 3xl:w-13 3xl:h-13 rounded-lg 2xl:rounded-xl ${card.bgColor} ${card.textColor} border ${card.borderColor} flex items-center justify-center shrink-0`}
+                  className={`w-8 h-8 rounded-lg ${card.bgColor} ${card.textColor} border ${card.borderColor} flex items-center justify-center shrink-0`}
                 >
-                  <Icon className="w-4 h-4 2xl:w-6 2xl:h-6 3xl:w-7 3xl:h-7" />
+                  <Icon className="w-4 h-4" />
                 </div>
               </div>
 
               <div className="flex items-baseline gap-1.5 2xl:gap-2 flex-wrap">
-                <span className="text-xl sm:text-2xl 2xl:text-3xl 3xl:text-4xl 4k:text-5xl font-bold text-slate-900 tracking-tight">
+                <span className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {card.value}
                 </span>
                 {card.suffix && (
-                  <span className="text-xs 2xl:text-sm 3xl:text-base font-semibold text-slate-500">
+                  <span className="text-xs font-semibold text-slate-500">
                     {card.suffix}
                   </span>
                 )}
               </div>
 
-              <p className="text-[11.5px] sm:text-xs 2xl:text-sm 3xl:text-base text-slate-500 mt-1 2xl:mt-2 font-medium leading-relaxed">
+              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed line-clamp-2">
                 {card.subLabel}
               </p>
             </div>
 
-            <div className="pt-3 2xl:pt-4 mt-3 2xl:mt-4 border-t border-slate-100 flex items-center justify-between gap-1.5 text-[11px] 2xl:text-xs 3xl:text-sm">
-              <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 2xl:px-3 2xl:py-1 rounded-md 2xl:rounded-lg truncate max-w-[72%] shrink min-w-0">
+            <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-1.5 text-[11px]">
+              <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[72%] shrink min-w-0">
                 {card.tag}
               </span>
-              <span className="text-slate-400 font-medium whitespace-nowrap shrink-0 text-[10.5px] 2xl:text-xs 3xl:text-sm">
+              <span className="text-slate-400 font-medium whitespace-nowrap shrink-0 text-[10.5px]">
                 Live Roster
               </span>
             </div>

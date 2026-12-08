@@ -6,7 +6,6 @@ import {
   Calendar,
   DollarSign,
   Clock,
-  Sparkles,
   Edit3,
   Trash2,
   Share2,
@@ -75,6 +74,13 @@ export const EmployerJobsCardList = ({
           label: 'Closed',
           icon: XCircle,
         };
+      case 'Draft':
+        return {
+          bg: 'bg-blue-50 text-blue-700 border-blue-200',
+          dot: 'bg-blue-500',
+          label: 'Draft',
+          icon: Briefcase,
+        };
       default:
         return {
           bg: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -134,9 +140,11 @@ export const EmployerJobsCardList = ({
     <div className="space-y-4 2xl:space-y-6 3xl:space-y-8">
       {paginatedJobs.map((job) => {
         const statusConfig = getStatusBadgeConfig(job.status);
-        const totalSeats = Number(job.totalSeats) || 1;
+        const totalSeats = Number(job.totalSeats) || 0;
         const filledSeats = Number(job.filledSeats) || 0;
-        const seatPercentage = Math.min(100, Math.round((filledSeats / totalSeats) * 100));
+        const seatPercentage = totalSeats > 0
+          ? Math.min(100, Math.round((filledSeats / totalSeats) * 100))
+          : 0;
 
         return (
           <div
@@ -160,7 +168,7 @@ export const EmployerJobsCardList = ({
                           job.roleTarget
                         )}`}
                       >
-                        {job.roleTarget}
+                        {job.roleTarget || 'Not specified'}
                       </span>
                     </div>
 
@@ -171,7 +179,7 @@ export const EmployerJobsCardList = ({
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-slate-400" />
-                        Posted {job.postedDate || 'recently'}
+                        Posted {job.postedDate || 'date not available'}
                       </span>
                     </div>
                   </div>
@@ -188,6 +196,7 @@ export const EmployerJobsCardList = ({
                       <option value="Active">🟢 Active</option>
                       <option value="Paused">🟡 Paused</option>
                       <option value="Closed">🔴 Closed</option>
+                      <option value="Draft">📝 Draft</option>
                     </select>
                     <ChevronDown className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 absolute right-2 2xl:right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
                   </div>
@@ -198,11 +207,11 @@ export const EmployerJobsCardList = ({
               <div className="flex items-center gap-x-4 2xl:gap-x-6 gap-y-2 text-xs 2xl:text-sm 3xl:text-base text-slate-600 flex-wrap pt-1">
                 <span className="inline-flex items-center gap-1 2xl:gap-1.5">
                   <MapPin className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-slate-400" />
-                  {job.location || 'Islamabad, PK (Hybrid)'}
+                  {job.location || 'Location not provided'}
                 </span>
                 <span className="inline-flex items-center gap-1 2xl:gap-1.5">
                   <DollarSign className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-emerald-500" />
-                  <span className="font-medium text-slate-700">{job.salary || 'Market Competitive'}</span>
+                  <span className="font-medium text-slate-700">{job.salary || 'Not specified'}</span>
                 </span>
                 <span className="inline-flex items-center gap-1 2xl:gap-1.5">
                   <Calendar className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-blue-500" />
@@ -236,7 +245,7 @@ export const EmployerJobsCardList = ({
                       Private HR Seat Allocation
                     </span>
                     <span className="font-bold text-slate-900">
-                      {filledSeats} / {totalSeats} Seats Filled ({seatPercentage}%)
+                      {filledSeats} / {totalSeats} Accepted ({seatPercentage}%)
                     </span>
                   </div>
                   <div className="w-full bg-slate-200 h-2 2xl:h-3 rounded-full overflow-hidden">
@@ -253,8 +262,8 @@ export const EmployerJobsCardList = ({
                   </div>
                   <p className="text-[11px] 2xl:text-xs 3xl:text-sm text-slate-500 mt-1 2xl:mt-1.5">
                     {totalSeats - filledSeats > 0
-                      ? `${totalSeats - filledSeats} open seat(s) remaining for offer letters`
-                      : 'All allocated seats are filled for this opening'}
+                      ? `${totalSeats - filledSeats} seat(s) remain compared with accepted applications`
+                      : 'Accepted applications have reached the posted seat capacity'}
                   </p>
                 </div>
 
@@ -272,15 +281,6 @@ export const EmployerJobsCardList = ({
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <span className="inline-flex items-center gap-1 2xl:gap-1.5 px-2.5 py-1 2xl:px-3.5 2xl:py-1.5 rounded-lg 2xl:rounded-xl text-xs 2xl:text-sm 3xl:text-base font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                      <Sparkles className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-amber-500" />
-                      {job.highMatchCount || 0} High Match ⭐
-                    </span>
-                    <span className="text-[11px] 2xl:text-xs 3xl:text-sm text-slate-500 block mt-0.5">
-                      ≥ 80% AI Compatibility
-                    </span>
-                  </div>
                 </div>
               </div>
             </div>

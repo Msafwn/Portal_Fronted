@@ -31,7 +31,12 @@ export const DashboardRoleSwitcher = ({ className = '' }) => {
     },
   };
 
-  const currentRole = roleMeta[candidateRole] || roleMeta[profile?.role] || roleMeta.fresh_graduate;
+  const currentRole = roleMeta[candidateRole] || roleMeta[profile?.role] || {
+    label: 'Not set',
+    icon: '',
+    track: 'Select a candidate role to personalize opportunities.',
+    badgeClass: 'bg-slate-50 text-slate-600 border-slate-200',
+  };
 
   return (
     <div className={`p-3.5 sm:p-4 2xl:p-5 bg-white rounded-2xl 2xl:rounded-3xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${className}`}>
@@ -43,7 +48,7 @@ export const DashboardRoleSwitcher = ({ className = '' }) => {
       </div>
       <div className="flex items-center gap-2">
         <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs 2xl:text-sm font-bold shadow-2xs ${currentRole.badgeClass}`}>
-          <span className="text-sm 2xl:text-base">{currentRole.icon}</span>
+          {currentRole.icon && <span className="text-sm 2xl:text-base">{currentRole.icon}</span>}
           <span>{currentRole.label}</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 ml-0.5 animate-pulse" />
         </div>

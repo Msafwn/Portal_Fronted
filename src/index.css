@@ -36,3 +36,24 @@ html, body {
   animation: shimmer 4s infinite linear;
 }
 
+@keyframes loader-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.loader-progress {
+  animation: loader-progress 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-progress {
+    animation: none;
+    transform: none;
+    width: 100%;
+  }
+}
+

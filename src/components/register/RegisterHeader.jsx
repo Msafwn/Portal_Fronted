@@ -8,14 +8,14 @@ export const RegisterHeader = ({
   className = '',
 }) => {
   return (
-    <div className={`mb-1 ${className}`}>
+    <div className={`mb-2 sm:mb-2.5 ${className}`}>
       {/* Brand Bar when left banner is hidden (< lg: tablets & phones) */}
       <div className="flex items-center justify-between mb-1.5 lg:hidden">
         <Link to="/" className="flex items-center gap-1.5 group">
-          <img loading="lazy" decoding="async"
+          <img
             src="/logo.png"
             alt="Smart Career AI Logo"
-            className="w-5 h-5 rounded-md object-contain shadow-xs"
+            className="w-5 h-5 rounded-md object-contain"
           />
           <div className="flex flex-col">
             <span className="text-xs font-extrabold text-slate-900 leading-tight">
@@ -32,11 +32,11 @@ export const RegisterHeader = ({
         </Link>
       </div>
 
-      <h2 className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-slate-900 leading-tight">
+      <h2 className="text-lg sm:text-xl lg:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
         {title}
       </h2>
       {subtitle && (
-        <p className="text-[10.5px] text-slate-500 mt-0.5">
+        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
           {subtitle}
         </p>
       )}
